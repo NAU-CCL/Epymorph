@@ -145,7 +145,9 @@ def test_remap_taus_1():
         returns = TickDelta(days=0, step=1)
         predicate = EveryDay()
 
-        def evaluate(self, tick: Tick) -> NDArray[np.int64]:
+        def evaluate(
+            self, tick: Tick, available: NDArray[np.int64]
+        ) -> NDArray[np.int64]:
             return np.array([])
 
     class Model1(MovementModel):
@@ -157,7 +159,9 @@ def test_remap_taus_1():
         returns = TickDelta(days=0, step=1)
         predicate = EveryDay()
 
-        def evaluate(self, tick: Tick) -> NDArray[np.int64]:
+        def evaluate(
+            self, tick: Tick, available: NDArray[np.int64]
+        ) -> NDArray[np.int64]:
             return np.array([])
 
     class Model2(MovementModel):
@@ -185,7 +189,9 @@ def test_remap_taus_2():
         returns = TickDelta(days=0, step=1)
         predicate = EveryDay()
 
-        def evaluate(self, tick: Tick) -> NDArray[np.int64]:
+        def evaluate(
+            self, tick: Tick, available: NDArray[np.int64]
+        ) -> NDArray[np.int64]:
             return np.array([])
 
     class Model1(MovementModel):
@@ -197,7 +203,9 @@ def test_remap_taus_2():
         returns = NEVER
         predicate = EveryDay()
 
-        def evaluate(self, tick: Tick) -> NDArray[np.int64]:
+        def evaluate(
+            self, tick: Tick, available: NDArray[np.int64]
+        ) -> NDArray[np.int64]:
             return np.array([])
 
     class Model2(MovementModel):
@@ -374,12 +382,6 @@ def test_rume_create_multistrata_2():
     assert rume.requirements == {
         AN("gpm:aaa::ipm::beta"): AD("beta", float, Shapes.TxN),
         AN("gpm:aaa::ipm::gamma"): AD("gamma", float, Shapes.TxN),
-        AN("gpm:aaa::mm::population"): AD(
-            "population",
-            int,
-            Shapes.N,
-            comment="The total population at each node.",
-        ),
         AN("gpm:aaa::mm::centroid"): AD(
             "centroid",
             (("longitude", float), ("latitude", float)),
@@ -499,7 +501,7 @@ def test_requirements_tree_basic_resolution():
         pattern=NamePattern.parse("gpm:bbb::ipm::beta"),
     )
 
-    population_bbb = _assert_has_node(tree, "gpm:bbb::mm::population")
+    population_bbb = _assert_has_node(tree, "gpm:bbb::init::population")
     assert population_bbb.value is not None
     np.testing.assert_array_equal(
         population_bbb.value,
