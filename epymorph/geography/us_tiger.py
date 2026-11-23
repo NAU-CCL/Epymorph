@@ -68,11 +68,11 @@ from epymorph.util import cache_transparent, normalize_list, normalize_str, zip_
 # NOTE: TIGER files express areas in meters-squared.
 
 # fmt: off
-TigerYear = Literal[2000, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025] # noqa
-"""A supported TIGER file year. (2000 and 2009-2025)"""
+TigerYear = Literal[2000, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026] # noqa
+"""A supported TIGER file year. (2000 and 2009-2026)"""
 
-TIGER_YEARS: Sequence[TigerYear] = (2000, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025) #noqa
-"""All supported TIGER file years. (2000 and 2009-2025)"""
+TIGER_YEARS: Sequence[TigerYear] = (2000, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026) #noqa
+"""All supported TIGER file years. (2000 and 2009-2026)"""
 
 _SUPPORTED_STATES = [
     "01", "02", "04", "05", "06", "08", "09", "10", "11", "12",
