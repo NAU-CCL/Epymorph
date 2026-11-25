@@ -1,5 +1,28 @@
 # Change Log
 
+## [1.2.1] - 2026-11-30
+
+Some minor bug fixes for time grouping and file caching.
+
+### What's Changed
+
+* Fix `ByWeek` grouping behavior to correctly handle different timestamp
+  precision datatypes. Weekly aggregates produced with earlier versions may
+  change (to correct values) when recomputed.
+  [#322](https://github.com/NAU-CCL/Epymorph/pull/322)
+* Add support for TIGER vintage 2026 geography.
+* Validate TIGER downloads before caching them. The Census server can return an
+  HTML error page with a successful HTTP status. epymorph now checks that the
+  download can be read and contains the expected fields before saving it. If
+  your cache contains a corrupted file, delete that file or run a command like
+  `epymorph cache remove geography/us_tiger` to clear the TIGER cache, then
+  retry.
+  [#324](https://github.com/NAU-CCL/Epymorph/pull/324)
+* `cache` module: add an optional `map_fn` argument to `load_or_fetch` and
+  `load_or_fetch_url` so callers can parse or validate files before they are
+  saved to the cache.
+  [#324](https://github.com/NAU-CCL/Epymorph/pull/324)
+
 ## [2.0.0b1] - 2026-08-27
 
 This second release of our 2.0 beta line includes several new features and
@@ -279,6 +302,7 @@ but no major feature additions, removals, or breaking refactors. Enjoy!
 * Respiratory Hospitalizations CDC
   by @meaghan66 in https://github.com/NAU-CCL/Epymorph/pull/235
 
+[1.2.1]: https://github.com/NAU-CCL/Epymorph/compare/v1.2.0...v1.2.1
 [2.0.0b0]: https://github.com/NAU-CCL/Epymorph/compare/v1.2.0...v2.0.0b1
 [1.2.0]: https://github.com/NAU-CCL/Epymorph/compare/v1.1.0...v1.2.0
 [2.0.0b1]: https://github.com/NAU-CCL/Epymorph/compare/v1.1.0...v2.0.0b0

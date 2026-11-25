@@ -52,14 +52,19 @@ You may need to reload VS Code first, but otherwise the values in this file will
 
 ## Versioning practices
 
-epymorph uses three-part versions such as `1.2.3` (semantic versioning). Choose
-the next version based on the most significant change since the previous stable
-release:
+epymorph uses three-part versions such as `1.2.3` and adheres to semantic
+versioning. The most significant change since the previous stable release
+determines the next version.
 
 - **Major:** `1.2.3` to `2.0.0` for breaking changes, such as removing a
-  documented API or dropping support for a Python version.
-- **Minor:** `1.2.3` to `1.3.0` for backward-compatible features.
-- **Patch:** `1.2.3` to `1.2.4` for backward-compatible fixes.
+  documented API, major new features or refactoring, or dropping support for a
+  Python version.
+- **Minor:** `1.2.3` to `1.3.0` for backward-compatible changes that introduce
+  a new capability or substantially extend an existing one.
+- **Patch:** `1.2.3` to `1.2.4` for backward-compatible fixes and small,
+  optional extensions to existing functionality. An optional argument that
+  supports a fix and preserves behavior for existing callers can qualify as a
+  patch.
 
 Compatibility applies to documented Python APIs, command-line interfaces, and
 data formats. Consider changes to simulation behavior as well as code
