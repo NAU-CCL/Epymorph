@@ -1,5 +1,93 @@
 # Change Log
 
+## [2.0.0] - 2026-11-30
+
+This release brings multi-realization fitting and forecasting to epymorph. It
+is based on the [v1.2.1 release](https://github.com/NAU-CCL/Epymorph/releases/tag/v1.2.1),
+and so includes the latest bug fixes.
+
+Because you may be upgrading from a 2.0 beta release or from a 1.x
+release, see the appropriate section below for specific upgrade guidance.
+
+### Highlights
+
+* :crystal_ball: Fit model states and parameters, then use the results to
+  initialize a multi-realization forecast.
+* :bar_chart: Plotting utilities for fitting and forecasting workflows.
+* :runner: Movement models can access and use in their calculations the current
+  number of individuals at each location.
+* :snake: We now support Python from 3.11 to 3.14 (inclusive).
+
+### Breaking changes
+
+* epymorph now requires NumPy v2 (`>=2,<2.5`) and pandas v3 (`>=3,<4`).
+* Custom movement clauses previously implemented method `evaluate(self, tick)`
+  from the parent class, but now must implement `evaluate(self, tick, available)`.
+  The simulator supplies `available` as a keyword argument containing the
+  current local population count at each location. Clauses that use fixed
+  movement rates can ignore this argument, but must include it in the method
+  signature.
+* The `SimulationTickFunction` abstract base class has been removed,
+  which slightly changes the class hierarchy for custom movement clauses.
+  We suspect this will not affect most users.
+* The built-in `Centroids` movement model now applies `commuter_proportion` to
+  the current local counts rather than static population data. (The clause's
+  `population` requirement has been removed.) As a result, simulated movement
+  counts will likely be different from simulations run under a prior version.
+
+### New features
+
+* `ParticleFilterSimulator` and `EnsembleKalmanFilterSimulator` jointly estimate
+  model states and parameters. Both support missing observations, vector-valued
+  observations, and observations spanning multiple strata. The ensemble Kalman
+  filter supports the built-in Poisson, negative binomial, and Gaussian
+  likelihoods.
+* `ForecastSimulator` runs multiple realizations from a RUME.
+  `PipelineConfig.from_output()` starts a forecast from the final fitted states
+  and parameter values, or extends a fit as new observations become available.
+  Unknown parameters can use prior distributions, time-varying dynamics, and
+  transformations that relate one parameter to another.
+* Use `PipelineOutput.plot` for line, quantile, histogram, and kernel density
+  plots. Pipeline output can be filtered by realization and parameter and can
+  report results by home or visit location.
+* Use `pipeline_messaging()` to show progress during multi-realization runs.
+* `CSVFileAxN` loads dated time series from CSV files, including weekly data,
+  and represents missing values with a mask.
+* `InfluenzaStateHospitalizationDaily` loads daily state-level influenza
+  hospitalization data from the CDC.
+* `RandomLocationsAndRandomSeed` randomizes the locations _and_ size of the
+  initial seeded infection.
+* `StateSelection` now accepts a custom geography grouping, as other Census
+  selections do.
+
+### Deprecations
+
+* `epymorph.tools.data.memoize_rume()` is deprecated and will be removed in a
+  future release.
+
+### Upgrading a project from an epymorph 2.0 beta
+
+Update your project's installed dependencies for compatibility and review the
+Breaking Changes section.
+
+Realization selection strategies can now be constructed from
+`output.select_realization`, and parameter selection strategies can be
+constructed from `output.select_parameter`.
+
+`PipelineOutput`'s `plot` property is your new entry point for the built-in
+fitting and forecasting plot methods. These have been refactored, so check the 
+documentation for usage changes. Plotting methods no longer attempt to create a
+subplot grid for you, so the recommended approach when subplots are needed is to
+make use of the `_plt` variants (manual subplotting).
+
+The `epymorph.forecasting` package has been restructured since beta 0, so
+imports from this hierarchy may need to be updated.
+
+### Upgrading a project from epymorph 1.x
+
+Update your project's installed dependencies for compatibility, review the
+Breaking Changes section, and start using the new features!
+
 ## [1.2.1] - 2026-11-30
 
 Some minor bug fixes for time grouping and file caching.
@@ -302,6 +390,7 @@ but no major feature additions, removals, or breaking refactors. Enjoy!
 * Respiratory Hospitalizations CDC
   by @meaghan66 in https://github.com/NAU-CCL/Epymorph/pull/235
 
+[2.0.0]: https://github.com/NAU-CCL/Epymorph/compare/v1.2.1...v2.0.0
 [1.2.1]: https://github.com/NAU-CCL/Epymorph/compare/v1.2.0...v1.2.1
 [2.0.0b0]: https://github.com/NAU-CCL/Epymorph/compare/v1.2.0...v2.0.0b1
 [1.2.0]: https://github.com/NAU-CCL/Epymorph/compare/v1.1.0...v1.2.0
