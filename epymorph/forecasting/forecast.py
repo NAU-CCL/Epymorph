@@ -36,21 +36,26 @@ class ForecastSimulator(PipelineSimulator):
     config :
         Contains the RUME, number of realizations, initial compartment values, and
         dictionary of unknown parameters.
+    movement_data_mode :
+        Report compartment and event time series by visit node (the default) or home
+        node. Final compartments always use home nodes.
 
     Examples
     --------
     Construct and run a forecast from a RUME using its internal initializer and without
     any unknown parameters.
     ```python
+    import numpy as np
+
     sim = ForecastSimulator(PipelineConfig.from_rume(rume, num_realizations=100))
-    my_results = sim.run()
+    my_results = sim.run(rng=np.random.default_rng())
     ```
 
     Construct and run a 1-week forecast to extend the output of a fitting simulation,
     using its final estimated state and parameters.
     ```python
     sim = ForecastSimulator(PipelineConfig.from_output(fit_out, extend_duration=7))
-    my_results = sim.run()
+    my_results = sim.run(rng=np.random.default_rng())
     ```
     """
 

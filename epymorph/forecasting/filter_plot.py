@@ -1,3 +1,5 @@
+"""Plot trajectories and distributions from multi-realization simulation output."""
+
 from datetime import timedelta
 from itertools import chain, cycle, repeat
 from pathlib import Path
@@ -1279,7 +1281,7 @@ class PlotRendererPipeline:
             How the probability densities are represented.
 
             - "line" plots a line for each probability density function.
-            - "fill" produced continuous shaded areas between the horizontal axis and
+            - "fill" produces continuous shaded areas between the horizontal axis and
             the probability density function.
         legend :
             Whether and how to draw the plot legend.
@@ -1406,7 +1408,7 @@ class PlotRendererPipeline:
             How the probability densities are represented.
 
             - "line" plots a line for each probability density function.
-            - "fill" produced continuous shaded areas between the horizontal axis and
+            - "fill" produces continuous shaded areas between the horizontal axis and
             the probability density function.
         density_kwargs :
             A list of keyword arguments to be passed to the matplotlib function

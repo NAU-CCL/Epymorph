@@ -147,7 +147,12 @@ class PipelineConfig:
             nodes, and C is the number of compartments.
         unknown_params :
             The dictionary of unknown parameters of the simulator. String names are
-            converted to NamePattern
+            converted to `NamePattern` objects.
+
+        Returns
+        -------
+        :
+            The configuration for a simulator using this RUME.
         """
         return cls(
             rume=rume,
@@ -184,6 +189,11 @@ class PipelineConfig:
             output.
         override_dynamics :
             Override the dynamics of any parameters from the previous output.
+
+        Returns
+        -------
+        :
+            The configuration for a simulator continuing from a prior output.
         """
         new_time_frame = TimeFrame.of(
             start_date=output.rume.time_frame.end_date + datetime.timedelta(1),
@@ -211,7 +221,28 @@ class PipelineConfig:
 @dataclass(frozen=True)
 class PipelineOutput:
     """
-    The output of a `PipelineSimulator` run.
+    The output of a `PipelineSimulator` run, with compartment, event, and parameter
+    time series for multiple realizations.
+
+    Parameters
+    ----------
+    simulator :
+        The simulator that produced the output.
+    final_compartments :
+        Final compartment counts by realization, home node, and compartment.
+    final_params :
+        Final values for each unknown parameter, by realization and node.
+    compartments :
+        Compartment time series by realization, tau step, node, and compartment.
+    events :
+        Event time series by realization, tau step, node, and event.
+    initial :
+        Initial compartment counts by realization, node, and compartment.
+    estimated_params :
+        Time series for each unknown parameter, by realization, day, and node.
+    movement_data_mode :
+        Whether the compartment and event time series are reported by visit node
+        (the default) or by home node.
     """
 
     simulator: "PipelineSimulator"
@@ -294,26 +325,32 @@ class PipelineOutput:
 
     @property
     def rume(self) -> RUME:
+        """The RUME supplied to the simulator that produced this output."""
         return self.simulator.rume
 
     @property
     def unknown_params(self) -> Mapping[NamePattern, UnknownParam]:
+        """The unknown parameter configurations supplied to the simulator."""
         return self.simulator.unknown_params
 
     @property
     def num_realizations(self) -> int:
+        """The number of realizations in the output."""
         return self.simulator.num_realizations
 
     @property
     def initial_values(self) -> NDArray[SimDType] | None:
+        """The configured initial values, or `None` if the RUME initializer was used."""
         return self.simulator.initial_values
 
     @property
     def num_unknown_parameters(self) -> int:
+        """The number of configured unknown parameters."""
         return len(self.unknown_params.keys())
 
     @property
     def dataframe(self) -> pd.DataFrame:
+        """Returns the output data as a data frame."""
         NP = self.num_realizations  # noqa: N806
         C = self.rume.ipm.num_compartments
         E = self.rume.ipm.num_events
@@ -371,13 +408,12 @@ class PipelineOutput:
 
     @property
     def select_realization(self) -> RealizationSelector:
-        """
-        Returns an instance of RealizationSelector.
-        """
+        """Create a realization-axis strategy for this output."""
         return RealizationSelector(self.num_realizations)
 
     @property
     def select_parameter(self) -> ParameterSelector:
+        """Create a parameter-axis strategy for this output."""
         return ParameterSelector(self.unknown_params)
 
 
@@ -436,6 +472,16 @@ class PipelineSimulator(ABC):
     def run(self, rng: np.random.Generator) -> PipelineOutput:
         """
         Run the simulation.
+
+        Parameters
+        ----------
+        rng :
+            The NumPy random number generator used for the run.
+
+        Returns
+        -------
+        :
+            The simulation output.
         """
 
 
@@ -716,6 +762,36 @@ def munge_pipeline_output(
     time: TimeSelection | TimeAggregation,
     quantity: QuantityStrategy | ParameterStrategy,
 ) -> pd.DataFrame:
+    """
+    Apply select/group/aggregate operations to an output dataframe.
+
+    This function powers many of our more-specialized output processing tools, but we
+    expose this general utility to enable re-use of this logic in more use-cases.
+
+    Parameters
+    ----------
+    output :
+        The pipeline output to process.
+    realization :
+        The realization-axis strategy.
+    geo :
+        The geo-axis strategy.
+    time :
+        The time-axis strategy.
+    quantity :
+        An quantity-axis strategy, either IPM compartments or unknown parameters.
+
+    Returns
+    -------
+    :
+        The munged result.
+
+        With a realization selection, a DataFrame with "realization", "time", and
+        "geo" columns followed by the selected values. With a realization aggregation,
+        the columns have two levels, with "time" and "geo" followed by one column per
+        value name and aggregation method. The "time" and "geo" values reflect their
+        respective strategies. Without aggregation, they are tick indices and node IDs.
+    """
     NP = output.num_realizations  # noqa: N806
     N = output.rume.scope.nodes
     S = output.rume.num_ticks
@@ -732,12 +808,10 @@ def munge_pipeline_output(
 
     columns = [True, True, True, True]
     if isinstance(quantity, QuantityStrategy):
-        columns = np.concatenate(
-            (columns, quantity.selection, [False for _ in range(P)])
-        )
+        columns = np.concatenate((columns, quantity.selection, np.zeros(P, dtype=bool)))
     else:
         columns = np.concatenate(
-            (columns, [False for _ in range(C + E)], quantity.selection)
+            (columns, np.zeros(C + E, dtype=bool), quantity.selection)
         )
 
     data_df = output.dataframe

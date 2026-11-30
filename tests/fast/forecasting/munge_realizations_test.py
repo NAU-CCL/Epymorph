@@ -19,7 +19,7 @@ from epymorph.forecasting.munge_realizations import (
     ],
 )
 def test_quantile_method(quantile, name, expected):
-    method = quantile_method(quantile)
+    method = _quantile_method(quantile)
 
     assert method.__name__ == name
     assert method(pd.Series([0, 10, 20, 30, 40])) == pytest.approx(expected)
