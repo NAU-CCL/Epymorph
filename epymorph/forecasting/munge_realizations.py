@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Mapping, OrderedDict, Sequence
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
+from typing_extensions import override
 
 from epymorph import util
 from epymorph.attribute import NamePattern
@@ -179,9 +180,13 @@ class ParameterSelection(ParameterStrategy):
     """Aggregation for parameters (not supported)."""
 
     @property
+    @override
     def labels(self) -> Sequence[str]:
-        """Labels for the parameters in the result, after any grouping."""
-        return [str(k) for k, v in self.parameters.items()]
+        return [
+            str(k)
+            for sel, (k, _) in zip(self.selection, self.parameters.items())
+            if sel
+        ]
 
 
 class ParameterSelector:
