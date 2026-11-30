@@ -2,10 +2,24 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from epymorph.attribute import NamePattern
+from epymorph.forecasting.dynamic_params import Static
 from epymorph.forecasting.munge_realizations import (
-    quantile_method,
+    ParameterSelector,
+    _quantile_method,
     quantiles_from_intervals,
 )
+from epymorph.forecasting.pipeline import UnknownParam
+
+
+def test_parameter_selection_labels():
+    alpha, beta, gamma = (NamePattern.of(name) for name in ("alpha", "beta", "gamma"))
+    param = UnknownParam(prior=np.array([[1.0]]), dynamics=Static())
+    selection = ParameterSelector({alpha: param, beta: param, gamma: param}).by_name(
+        gamma, alpha
+    )
+
+    assert selection.labels == [str(alpha), str(gamma)]
 
 
 @pytest.mark.parametrize(
@@ -19,7 +33,7 @@ from epymorph.forecasting.munge_realizations import (
     ],
 )
 def test_quantile_method(quantile, name, expected):
-    method = quantile_method(quantile)
+    method = _quantile_method(quantile)
 
     assert method.__name__ == name
     assert method(pd.Series([0, 10, 20, 30, 40])) == pytest.approx(expected)

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Mapping, OrderedDict, Sequence
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
+from typing_extensions import override
 
 from epymorph import util
 from epymorph.attribute import NamePattern
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
 AggregationMethod = str | Callable[[pd.Series], np.floating]
 
 
-def quantile_method(q_val: float) -> Callable[[pd.Series], np.floating]:
+def _quantile_method(q_val: float) -> Callable[[pd.Series], np.floating]:
     """Returns a function that evaluates the given quantile."""
 
     def method(x: pd.Series) -> np.floating:
@@ -37,10 +38,10 @@ agg_methods: dict[str, list[AggregationMethod]] = {
     "mean": ["mean"],
     "std": ["std"],
     "median": ["median"],
-    "quantiles": [quantile_method(q_val) for q_val in _every_025],
+    "quantiles": [_quantile_method(q_val) for q_val in _every_025],
     # Supported quantiles are every 2.5%
     **{
-        f"quantile_{round(100 * q_val, 1):.1f}": [quantile_method(q_val)]
+        f"quantile_{round(100 * q_val, 1):.1f}": [_quantile_method(q_val)]
         for q_val in _every_025
     },
 }
@@ -65,6 +66,11 @@ def quantiles_from_intervals(intervals: Sequence[float]) -> list[tuple[str, str]
     -------
     :
         A list of quantile names, as tuples of (lower, upper).
+
+    Raises
+    ------
+    ValueError
+        If any interval width is outside the supported range or increment.
     """
     if any(not np.isfinite(v) or v < 0 or v > 100 or v % 5 != 0 for v in intervals):
         msg = "Credible intervals must be between 0 and 100 in increments of 5."
@@ -153,6 +159,17 @@ class ParameterStrategy:
 
 @dataclass(frozen=True)
 class ParameterSelection(ParameterStrategy):
+    """
+    A selection of estimated parameters.
+
+    Parameters
+    ----------
+    parameters :
+        A mapping of parameter names to unknown parameters.
+    selection :
+        A boolean mask for selection of a subset of unknown parameters.
+    """
+
     parameters: Mapping[NamePattern, "UnknownParam"]
     """A dictionary of unknown parameters."""
     selection: NDArray[np.bool_]
@@ -163,15 +180,24 @@ class ParameterSelection(ParameterStrategy):
     """Aggregation for parameters (not supported)."""
 
     @property
+    @override
     def labels(self) -> Sequence[str]:
-        """Labels for the parameters in the result, after any grouping."""
-        return [str(k) for k, v in self.parameters.items()]
+        return [
+            str(k)
+            for sel, (k, _) in zip(self.selection, self.parameters.items())
+            if sel
+        ]
 
 
 class ParameterSelector:
     """
     A utility class for selecting a subset of the estimated parameters. Most of the time
     you obtain one of these using `FilterOutput`'s `select_parameter` property.
+
+    Parameters
+    ----------
+    parameters :
+        The available unknown parameters by name.
     """
 
     parameters: Mapping[NamePattern, "UnknownParam"]
@@ -215,6 +241,11 @@ class ParameterSelector:
         -------
         :
             The selection object.
+
+        Raises
+        ------
+        ValueError
+            If any pattern does not match an available parameter.
         """
         if len(patterns) == 0:
             mask = self._mask(parameters_boolean=True)
@@ -318,11 +349,12 @@ class RealizationSelection(RealizationStrategy):
         Parameters
         ----------
         aggs :
-            A list of aggregation method names. In general, one data series will be
-            produced for each aggregation method. Supported methods are: "mean", "std",
-            "median", "quantiles" (for a default set of quantiles), and a specified
-            quantile in the format "quantile_<value>" where values are range from 0 to 1
-            with a step of 2.5%, like "quantile_0.0", "quantile_2.5", etc.
+            A list of aggregation method names. In general, one data series
+            will be produced for each aggregation method. Supported methods
+            are: "mean", "std", "median", "quantiles" (for a default set of
+            quantiles), and a specified quantile in the format
+            "quantile_<value>" where values are range from 0.0 to 100.0 with a
+            step of 2.5%, like "quantile_0.0", "quantile_2.5", etc.
 
         Returns
         -------
@@ -404,6 +436,11 @@ class RealizationSelector:
     """
     A utility class for selecting a subset of the realizations. Most of the time you
     obtain one of these using `FilterOutput`'s `select_realization` property.
+
+    Parameters
+    ----------
+    num_realizations :
+        The number of realizations available for selection.
     """
 
     _num_realizations: int
@@ -446,12 +483,17 @@ class RealizationSelector:
         -------
         :
             The selection object.
+
+        Raises
+        ------
+        ValueError
+            If `size` is outside the supported range.
         """
         if (size <= 0) or (size > self._num_realizations):
             raise ValueError(
                 (
                     "Sample size must be greater than zero "
-                    "and less than the number of realizations."
+                    "and at most the number of realizations."
                 )
             )
 

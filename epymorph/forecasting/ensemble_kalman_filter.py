@@ -61,6 +61,9 @@ class EnsembleKalmanFilterSimulator(FilterSimulator[_EnsembleKalmanFilterContext
         parameters to estimate.
     observations : Observations
         The observations used to estimate the compartment and parameter values.
+    movement_data_mode :
+        Report compartment and event time series by visit node (the default) or home
+        node. Final compartments always use home nodes.
     """
 
     @override

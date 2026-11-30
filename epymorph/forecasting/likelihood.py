@@ -44,7 +44,7 @@ class Likelihood(ABC):
         self, observed: NDArray[np.float64], expected: NDArray[np.float64]
     ) -> NDArray[np.float64]:
         """
-        Calculated the logarithm of the likelihood of the observed value according to
+        Calculate the logarithm of the likelihood of the observed value according to
         the expected value. This is primarily used to avoid underflow issues.
 
         Parameters
@@ -72,6 +72,8 @@ class Likelihood(ABC):
         ----------
         expected :
             The data predicted by the model.
+        rng :
+            The NumPy random number generator used to draw samples.
 
         Returns
         -------

@@ -125,8 +125,8 @@ class ParamFunctionDynamics(ParamFunction[ResultDType], ABC):
         Parameters
         ----------
         initial:
-            An array of shape (N,) where N is the number of nodes containing the initial
-            values.
+            An array of shape (N,) where N is the number of nodes, containing
+            the initial values.
         """
         clone = deepcopy(self)
         setattr(clone, "_initial", initial)
@@ -288,9 +288,10 @@ class ExponentialTransform(ParamFunction[np.float64]):
     """
 
     _value_req: AttributeDef
-    """The name of the attribute to take the exponential of."""
+    """The attribute to take the exponential of."""
 
     @property
+    @override
     def requirements(self) -> tuple[AttributeDef]:
         return (self._value_req,)
 
@@ -317,12 +318,13 @@ class ShiftTransform(ParamFunction[np.float64]):
     """
 
     _first_req: AttributeDef
-    """The name of the first attribute to take the sum of."""
+    """The first attribute to take the sum of."""
 
     _second_req: AttributeDef
-    """The name of the second attribute to take the sum of."""
+    """The second attribute to take the sum of."""
 
     @property
+    @override
     def requirements(self) -> tuple[AttributeDef, AttributeDef]:
         return (self._first_req, self._second_req)
 

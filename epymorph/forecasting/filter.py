@@ -164,7 +164,13 @@ class FilterOutput(PipelineOutput):
     """
 
     simulator: "FilterSimulator"
+    """The filter simulator that produced this output."""
+
     posterior_values: NDArray[np.float64] = field(kw_only=True)
+    """
+    Updated estimates of the model predictions. The axes are realization, filter
+    update window, node, and observed quantity, respectively.
+    """
 
 
 @dataclass(frozen=True)
@@ -188,7 +194,19 @@ class FilterSimulator(PipelineSimulator, Generic[_FilterContextT]):
 
     @abstractmethod
     def run(self, rng: np.random.Generator) -> FilterOutput:
-        """Run the filter."""
+        """
+        Run the filter.
+
+        Parameters
+        ----------
+        rng :
+            The NumPy random number generator used for the run.
+
+        Returns
+        -------
+        :
+            The simulation output.
+        """
 
     @abstractmethod
     def _update(
@@ -393,8 +411,8 @@ class FilterSimulator(PipelineSimulator, Generic[_FilterContextT]):
         ----------
         rume :
             The rume of the simulation.
-        time_agg :
-            The time aggregation.
+        time_grouping :
+            The time grouping.
 
 
         Returns

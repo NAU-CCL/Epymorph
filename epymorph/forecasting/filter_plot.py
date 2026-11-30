@@ -1,3 +1,5 @@
+"""Plot trajectories and distributions from multi-realization simulation output."""
+
 from datetime import timedelta
 from itertools import chain, cycle, repeat
 from pathlib import Path
@@ -347,7 +349,7 @@ class PlotRendererPipeline:
         ordering: OrderingOption = "location",
         time_format: TimeFormatOption = "auto",
         transform: Callable[[pd.DataFrame], pd.DataFrame] | None = None,
-    ) -> list[Line2D]:
+    ) -> None:
         """
         Draw quantile plots onto one matplotlib `Axes`. This is a variant of the method
         `quantiles()` that gives you more control over the rendering of a plot by
@@ -425,12 +427,6 @@ class PlotRendererPipeline:
             - "quantity": the label of the quantity (same value per group)
             - "quantile": the value of the computed quantile (same value per group)
             - "value": the data column
-
-        Returns
-        -------
-        :
-            The list of `Line2D` objects for each median line drawn. Shaded intervals
-            can be accessed through the axes' collections.
         """
 
         if style == "bar":
@@ -513,7 +509,6 @@ class PlotRendererPipeline:
             )
             return transformed_df["value"]
 
-        lines = list[Line2D]()
         for ((location, quantity_name), group), m_kwargs, i_kwargs in zip(
             sorted(groups, key=self._sorting(q_mapping, ordering)),
             cycle(median_kwargs),
@@ -586,24 +581,18 @@ class PlotRendererPipeline:
 
                 # Using the same width as bar() with the same default of 0.8.
                 width = i_kwargs.get("width", 0.8)
-                lines.extend(
-                    ax.errorbar(
-                        ax.convert_xunits(group["time"]),
-                        data_median,
-                        xerr=0.5 * ax.convert_xunits(width),
-                        **{"label": label, "zorder": 100, **m_kwargs},
-                    )
+                ax.errorbar(
+                    ax.convert_xunits(group["time"]),
+                    data_median,
+                    xerr=0.5 * ax.convert_xunits(width),
+                    **{"label": label, "zorder": 100, **m_kwargs},
                 )
             else:
-                lines.extend(
-                    ax.plot(
-                        group["time"],
-                        data_median,
-                        **{"label": label, "zorder": 100, **m_kwargs},
-                    )
+                ax.plot(
+                    group["time"],
+                    data_median,
+                    **{"label": label, "zorder": 100, **m_kwargs},
                 )
-
-        return lines
 
     def histogram(
         self,
@@ -1279,7 +1268,7 @@ class PlotRendererPipeline:
             How the probability densities are represented.
 
             - "line" plots a line for each probability density function.
-            - "fill" produced continuous shaded areas between the horizontal axis and
+            - "fill" produces continuous shaded areas between the horizontal axis and
             the probability density function.
         legend :
             Whether and how to draw the plot legend.
@@ -1406,7 +1395,7 @@ class PlotRendererPipeline:
             How the probability densities are represented.
 
             - "line" plots a line for each probability density function.
-            - "fill" produced continuous shaded areas between the horizontal axis and
+            - "fill" produces continuous shaded areas between the horizontal axis and
             the probability density function.
         density_kwargs :
             A list of keyword arguments to be passed to the matplotlib function

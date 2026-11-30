@@ -72,6 +72,9 @@ class ParticleFilterSimulator(FilterSimulator[_ParticleFilterContext]):
         parameters to estimate.
     observations :
         The observations used to estimate the compartment and parameter values.
+    movement_data_mode :
+        Report compartment and event time series by visit node (the default) or home
+        node. Final compartments always use home nodes.
     """
 
     @staticmethod
@@ -127,7 +130,8 @@ class ParticleFilterSimulator(FilterSimulator[_ParticleFilterContext]):
         rng:
             The random number generator.
 
-        Returns:
+        Returns
+        -------
         :
             An array of shape (R,) where R is the number of particles containing the
             indices of the prior particles corresponding to the resampled particles.
@@ -217,7 +221,20 @@ class ParticleFilterSimulator(FilterSimulator[_ParticleFilterContext]):
         )
 
     @override
-    def run(self, rng):
+    def run(self, rng: np.random.Generator) -> ParticleFilterOutput:
+        """
+        Run the particle filter.
+
+        Parameters
+        ----------
+        rng :
+            The NumPy random number generator used for the run.
+
+        Returns
+        -------
+        :
+            The simulation output
+        """
         run_filter_result = self._run_filter(rng=rng)
         return ParticleFilterOutput(
             simulator=self,
