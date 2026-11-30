@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ['ubuntu-latest', 'macos-latest', 'windows-latest']
-        python-version: ['3.11', '3.12']
+        python-version: ['3.11', '3.12', '3.13', '3.14']
         resolution: ['lowest', 'highest']
 
     runs-on: ${{ matrix.os }}
@@ -104,5 +104,8 @@ jobs:
 
       - name: Run unit tests
         working-directory: project
+        env:
+          # Tcl/Tk on Windows can retain stale handles when pytest uses fd capture.
+          PYTEST_ADDOPTS: ${{ runner.os == 'Windows' && '--capture=sys' || '' }}
         run: |
           uv run pytest ../epymorph/tests/fast --vcr-mode=replay --quiet -W ignore::DeprecationWarning

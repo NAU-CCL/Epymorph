@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ["ubuntu-latest", "macos-latest", "windows-latest"]
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     runs-on: ${{ matrix.os }}
     env:
@@ -60,4 +60,7 @@ jobs:
         run: uv sync --frozen --all-extras --dev
 
       - name: Run unit tests
+        env:
+          # Tcl/Tk on Windows can retain stale handles when pytest uses fd capture.
+          PYTEST_ADDOPTS: ${{ runner.os == 'Windows' && '--capture=sys' || '' }}
         run: uv run pytest tests/fast --vcr-mode=replay -W ignore::DeprecationWarning
