@@ -45,12 +45,13 @@ def test_plot_preserves_epiweek_order(temporal_order_output, method, expected_va
             quantity=quantity,
         )
     else:
-        lines = output.plot.quantiles_plt(
+        output.plot.quantiles_plt(
             ax,
             geo=geo,
             time=time,
             quantity=quantity,
         )
+        lines = ax.get_lines()
 
     assert len(lines) == len(expected_values)
     for line, values in zip(lines, expected_values, strict=True):
@@ -382,7 +383,7 @@ def test_line_plot_labels(rume, filter_output):
 
 def test_quantiles_plt_group_styles(rume, filter_output):
     _, ax = plt.subplots()
-    lines = filter_output.plot.quantiles_plt(
+    filter_output.plot.quantiles_plt(
         ax,
         geo=rume.scope.select.all(),
         time=rume.time_frame.select.all(),
@@ -391,6 +392,7 @@ def test_quantiles_plt_group_styles(rume, filter_output):
         median_kwargs=[{"color": "red"}, {"color": "blue"}],
         interval_kwargs=[{"color": "green"}, {"color": "orange"}],
     )
+    lines = ax.get_lines()
     assert [line.get_color() for line in lines] == ["red", "blue", "red", "blue"]
     assert len(ax.collections) == 8
     for collection, color in zip(
@@ -427,7 +429,7 @@ def test_quantiles_plt_transform_values(rume, filter_output):
         filter_output.compartments[realization, ...] = value
 
     _, ax = plt.subplots()
-    lines = filter_output.plot.quantiles_plt(
+    filter_output.plot.quantiles_plt(
         ax,
         geo=rume.scope.select.by_state("04"),
         time=rume.time_frame.select.all(),
@@ -435,6 +437,7 @@ def test_quantiles_plt_transform_values(rume, filter_output):
         credible_intervals=[50, 100],
         transform=lambda data: data.assign(value=data["value"] * 2),
     )
+    lines = ax.get_lines()
     assert len(ax.collections) == 2
     for collection, bounds in zip(ax.collections, [(0, 40), (10, 30)], strict=True):
         vertices = np.asarray(collection.get_paths()[0].vertices, dtype=float)
@@ -442,19 +445,18 @@ def test_quantiles_plt_transform_values(rume, filter_output):
     np.testing.assert_array_equal(lines[0].get_ydata(), [20, 20, 20, 20])
 
 
-def test_quantiles_plt_subplots_and_parameters(rume, filter_output):
+@pytest.mark.parametrize("style", ["fill", "bar"])
+def test_quantiles_plt_subplots_and_parameters(rume, filter_output, style):
     _, axes = plt.subplots(1, 2)
     for ax, state, expected in zip(axes, ("04", "35"), ("AZ", "NM")):
-        lines = filter_output.plot.quantiles_plt(
+        filter_output.plot.quantiles_plt(
             ax,
             geo=rume.scope.select.by_state(state),
             time=rume.time_frame.select.all(),
             quantity=filter_output.select_parameter.by_name("test_0"),
             label_format="{q} @ {n}: {c}",
+            style=style,
         )
-        assert [line.get_label() for line in lines] == [
-            f"*::*::test_0 @ {expected}: Median"
-        ]
         assert ax.get_legend_handles_labels()[1] == [
             f"*::*::test_0 @ {expected}: [95]",
             f"*::*::test_0 @ {expected}: Median",
@@ -463,15 +465,16 @@ def test_quantiles_plt_subplots_and_parameters(rume, filter_output):
 
 def test_quantiles_plt_date_format(rume, filter_output):
     _, ax = plt.subplots()
-    lines = filter_output.plot.quantiles_plt(
+    filter_output.plot.quantiles_plt(
         ax,
         geo=rume.scope.select.by_state("04"),
         time=rume.time_frame.select.all(),
         quantity=rume.ipm.select.compartments("S"),
         time_format="date",
     )
+    lines = ax.get_lines()
     pd.testing.assert_index_equal(
-        pd.DatetimeIndex(lines[0].get_xdata()),
+        pd.DatetimeIndex(lines[0].get_xdata()),  # type: ignore[reportArgumentType]
         pd.date_range("2021-01-02", periods=4),
     )
 
@@ -528,7 +531,7 @@ def test_quantiles_plt_default_interval(rume, filter_output):
 
 def test_quantiles_plt_default_styles(rume, filter_output):
     _, ax = plt.subplots()
-    lines = filter_output.plot.quantiles_plt(
+    filter_output.plot.quantiles_plt(
         ax,
         geo=rume.scope.select.by_state("04"),
         time=rume.time_frame.select.all(),
@@ -536,6 +539,7 @@ def test_quantiles_plt_default_styles(rume, filter_output):
         median_kwargs=[],
         interval_kwargs=[],
     )
+    lines = ax.get_lines()
 
     first_color = plt.rcParams["axes.prop_cycle"].by_key()["color"][0]
 
@@ -549,12 +553,13 @@ def test_quantiles_plt_default_styles(rume, filter_output):
 def test_quantiles_plt_geography_aggregation(rume, filter_output):
     filter_output.compartments[..., 1] = 3
     _, ax = plt.subplots()
-    lines = filter_output.plot.quantiles_plt(
+    filter_output.plot.quantiles_plt(
         ax,
         geo=rume.scope.select.all().sum(),
         time=rume.time_frame.select.all(),
         quantity=rume.ipm.select.compartments("S", "I"),
     )
+    lines = ax.get_lines()
     assert [line.get_label() for line in lines] == ["*: S: Median", "*: I: Median"]
     np.testing.assert_array_equal(lines[0].get_ydata(), [2, 2, 2, 2])
     np.testing.assert_array_equal(lines[1].get_ydata(), [6, 6, 6, 6])
@@ -568,12 +573,13 @@ def test_quantiles_plt_grouped_quantities(multistrata_filter_output):
         output.compartments[..., index] = value
 
     _, ax = plt.subplots()
-    lines = output.plot.quantiles_plt(
+    output.plot.quantiles_plt(
         ax,
         geo=rume.scope.select.by_state("04"),
         time=rume.time_frame.select.all(),
         quantity=rume.ipm.select.compartments("S_*", "I_*").group(strata=True).sum(),
     )
+    lines = ax.get_lines()
     assert [line.get_label() for line in lines] == ["AZ: S: Median", "AZ: I: Median"]
     np.testing.assert_array_equal(lines[0].get_ydata(), [5, 5, 5, 5])
     np.testing.assert_array_equal(lines[1].get_ydata(), [10, 10, 10, 10])
