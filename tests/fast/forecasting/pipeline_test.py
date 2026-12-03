@@ -253,3 +253,63 @@ def test_ensemble_kalman_filter():
 
     # The uncertainty of the posterior should be lower than the prior.
     np.testing.assert_array_less(posterior_beta.std(), prior_beta.std())
+
+
+def test_forecast_dataframe_without_unknown_params():
+    """A forecast with only fixed parameters still has a DataFrame (#326)."""
+    from epymorph.forecasting.forecast import ForecastSimulator
+    from epymorph.geography.custom import CustomScope
+
+    rume = SingleStrataRUME.build(
+        ipm=SIRH(),
+        mm=No(),
+        init=Explicit(
+            initials=np.array([[9_990, 10, 0, 0], [5_000, 0, 0, 0]], dtype=np.int64)
+        ),
+        scope=CustomScope(["A", "B"]),
+        time_frame=TimeFrame.of("2022-10-01", 5),
+        params={
+            "beta": 0.3,
+            "gamma": 1 / 5,
+            "xi": 1 / 90,
+            "hospitalization_prob": 0.1,
+            "hospitalization_duration": 5.0,
+        },
+    )
+    R = 2  # noqa: N806
+    output = ForecastSimulator(PipelineConfig.from_rume(rume, num_realizations=R)).run(
+        rng=np.random.default_rng(1)
+    )
+
+    df = output.dataframe
+
+    C = rume.ipm.num_compartments  # noqa: N806
+    E = rume.ipm.num_events  # noqa: N806
+    S = rume.num_ticks  # noqa: N806
+    N = rume.scope.nodes  # noqa: N806
+    assert list(df.columns) == [
+        "realization",
+        "tick",
+        "date",
+        "node",
+        *(c.name.full for c in rume.ipm.compartments),
+        *(e.name.full for e in rume.ipm.events),
+    ]
+    assert len(df) == R * S * N
+    np.testing.assert_array_equal(
+        df.iloc[:, 4 : 4 + C].to_numpy(),
+        output.compartments.reshape((-1, C)),
+    )
+    np.testing.assert_array_equal(
+        df.iloc[:, 4 + C :].to_numpy(),
+        output.events.reshape((-1, E)),
+    )
+
+    munged = munge_pipeline_output(
+        output,
+        output.select_realization.all(),
+        output.rume.scope.select.all(),
+        output.rume.time_frame.select.all(),
+        output.rume.ipm.select.compartments(),
+    )
+    assert len(munged) == R * S * N
