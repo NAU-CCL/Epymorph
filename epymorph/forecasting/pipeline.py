@@ -364,13 +364,17 @@ class PipelineOutput:
         )
 
         ### Extract the parameter data
-        param_np = np.concatenate(
-            [
-                np.repeat(val[..., np.newaxis], tau_steps, axis=1)
-                for val in self.estimated_params.values()
-            ],
-            axis=3,
-        )
+        if P > 0:
+            param_np = np.concatenate(
+                [
+                    np.repeat(val[..., np.newaxis], tau_steps, axis=1)
+                    for val in self.estimated_params.values()
+                ],
+                axis=3,
+            )
+        else:
+            # Without unknown parameters there are no parameter columns.
+            param_np = np.zeros((*states_np.shape[:-1], 0), dtype=states_np.dtype)
 
         data_np = np.concatenate((states_np, param_np), axis=-1).reshape(
             (-1, P + E + C)
