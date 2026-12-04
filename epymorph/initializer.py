@@ -7,6 +7,7 @@ common implementations.
 """
 
 from abc import ABC
+from dataclasses import dataclass
 from typing import ClassVar, cast
 
 import numpy as np
@@ -14,20 +15,13 @@ from numpy.typing import DTypeLike, NDArray
 from typing_extensions import override
 
 from epymorph.attribute import AttributeDef
-from epymorph.data_shape import DataShape, DataShapeMatcher, Shapes
+from epymorph.data_shape import DataShape, DataShapeMatcher, DataT, Dimensions, Shapes
 from epymorph.data_type import SimArray, SimDType
 from epymorph.error import InitError
 from epymorph.simulation import (
     SimulationFunction,
 )
-from epymorph.util import (
-    Matcher,
-    NumpyTypeError,
-    check_ndarray,
-    dtype_name,
-    is_numeric,
-    match,
-)
+from epymorph.util import Matcher, NumpyTypeError, check_ndarray, dtype_name, match
 
 
 class Initializer(SimulationFunction[SimArray], ABC):
@@ -214,6 +208,38 @@ class Explicit(Initializer):
         )
 
 
+@dataclass(frozen=True)
+class _ProportionalRatiosShape(DataShape):
+    """
+    An NxC shape for `Proportional.ratios` that only broadcasts 1D inputs as C-shaped
+    (across the N-axis), never as N-shaped or scalar.
+    """
+
+    @override
+    def to_tuple(self, dim: Dimensions) -> tuple[int, ...]:
+        return (dim.N, dim.C)
+
+    @override
+    def matches(self, dim: Dimensions, value: NDArray) -> bool:
+        N, C = self.to_tuple(dim)
+        return value.shape in ((N, C), (C,))
+
+    @override
+    def adapt(self, dim: Dimensions, value: NDArray[DataT]) -> NDArray[DataT]:
+        N, C = self.to_tuple(dim)
+        if value.shape == (N, C):
+            return value
+        if value.shape == (C,):
+            return np.broadcast_to(value, shape=(N, C))
+        raise ValueError("Not able to adapt shape.")
+
+    def __str__(self) -> str:
+        return "C- or NxC"
+
+
+_PROPORTIONAL_RATIOS_SHAPE = _ProportionalRatiosShape()
+
+
 class Proportional(Initializer):
     """
     An initializer that sets all compartments as a proportion of their population.
@@ -257,29 +283,13 @@ class Proportional(Initializer):
         :
             The initial populations for each node and IPM compartment.
         """
-        N, C = self._nxc
-        try:
-            raw = np.array(self.ratios)
-            if not is_numeric(raw):
-                raise TypeError()
-            ratios = raw.astype(
-                dtype=np.float64,
-                copy=True,
-                casting="safe",
-            )
-            if ratios.shape == (C,):
-                ratios = np.broadcast_to(ratios, (N, C))
-            elif ratios.shape != (N, C):
-                raise ValueError()
-        except (ValueError, TypeError):
-            err = (
-                f"Initializer {self.__class__.__name__} `ratios` is not valid, "
-                "check that you have provided the expected number and type of values "
-                "for this simulation.\n"
-                f"Expected: ({C},)- or ({N}, {C})-shaped array of "
-                f"{dtype_name(np.dtype(np.float64))}"
-            )
-            raise InitError(err)
+        ratios = self._condition_input_array(
+            self.ratios,
+            "ratios",
+            dtype=np.float64,
+            shape=_PROPORTIONAL_RATIOS_SHAPE,
+            exact=False,
+        )
 
         row_sums = cast(NDArray[np.float64], np.sum(ratios, axis=1, dtype=np.float64))
         if np.any(row_sums <= 0):
