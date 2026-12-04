@@ -7,6 +7,7 @@ common implementations.
 """
 
 from abc import ABC
+from dataclasses import dataclass
 from typing import ClassVar, cast
 
 import numpy as np
@@ -14,7 +15,7 @@ from numpy.typing import DTypeLike, NDArray
 from typing_extensions import override
 
 from epymorph.attribute import AttributeDef
-from epymorph.data_shape import DataShape, DataShapeMatcher, Shapes
+from epymorph.data_shape import DataShape, DataShapeMatcher, DataT, Dimensions, Shapes
 from epymorph.data_type import SimArray, SimDType
 from epymorph.error import InitError
 from epymorph.simulation import (
@@ -84,7 +85,7 @@ class Initializer(SimulationFunction[SimArray], ABC):
 
     def _condition_input_array(
         self,
-        value: NDArray | list,
+        value: NDArray | list | int | float,
         arg_name: str,
         *,
         dtype: DTypeLike,
@@ -116,7 +117,7 @@ class Initializer(SimulationFunction[SimArray], ABC):
                 f"Initializer {self.__class__.__name__} `{arg_name}` is not valid, "
                 "check that you have provided the expected number and type of values "
                 "for this simulation.\n"
-                f"Expected: {shape}-shaped array of {dtype_name(np.dtype(SimDType))}"
+                f"Expected: {shape}-shaped array of {dtype_name(np.dtype(dtype))}"
             )
             raise InitError(err)
 
@@ -207,6 +208,46 @@ class Explicit(Initializer):
         )
 
 
+@dataclass(frozen=True)
+class _ProportionalRatiosShape(DataShape):
+    """
+    A special shape shape for `Proportional.ratios`, which differs from the standard NxC
+    shape in by rejecting N-length arrays.
+    """
+
+    # Developer note: For this use-case, passing in an N-length array is trivially
+    # equivalent to passing in a scalar 1. Row normalization would result in all
+    # compartments having equal ratios, no matter the values in the array. So for
+    # usability, it's probably better to treat that as an error.
+    #
+    # Providing a scalar is kind of a weird edge-case, anyway, but I see no reason to
+    # disallow it.
+
+    @override
+    def to_tuple(self, dim: Dimensions) -> tuple[int, ...]:
+        return (dim.N, dim.C)
+
+    @override
+    def matches(self, dim: Dimensions, value: NDArray) -> bool:
+        N, C = self.to_tuple(dim)
+        return value.shape in ((N, C), (C,), ())
+
+    @override
+    def adapt(self, dim: Dimensions, value: NDArray[DataT]) -> NDArray[DataT]:
+        N, C = self.to_tuple(dim)
+        if value.shape == (N, C):
+            return value
+        if value.shape in ((C,), ()):
+            return np.broadcast_to(value, shape=(N, C))
+        raise ValueError("Not able to adapt shape.")
+
+    def __str__(self) -> str:
+        return "C- or NxC"
+
+
+_PROPORTIONAL_RATIOS_SHAPE = _ProportionalRatiosShape()
+
+
 class Proportional(Initializer):
     """
     An initializer that sets all compartments as a proportion of their population.
@@ -215,14 +256,19 @@ class Proportional(Initializer):
     Parameters
     ----------
     ratios :
-        A (C,)- or (N,C)-shaped array describing the ratios for each compartment.
-        Row values will be normalized, such that they sum to 1.
+        An array describing the ratios for each compartment.
+        An (N,C)-shaped array assigns a unique ratio to each compartment at each node.
+        A (C,)-shaped array assigns the same ratios to all nodes.
+        Any positive scalar will assign equal ratios to all compartments.
+        Row values will be automatically normalized, such that they sum to 1.
     """
 
     requirements = (_POPULATION_ATTR,)
 
     ratios: (
         NDArray[np.int64 | np.float64]
+        | int
+        | float
         | list[int]
         | list[float]
         | list[list[int]]
@@ -233,6 +279,8 @@ class Proportional(Initializer):
     def __init__(
         self,
         ratios: NDArray[np.int64 | np.float64]
+        | int
+        | float
         | list[int]
         | list[float]
         | list[list[int]]
@@ -254,7 +302,7 @@ class Proportional(Initializer):
             self.ratios,
             "ratios",
             dtype=np.float64,
-            shape=Shapes.NxC,
+            shape=_PROPORTIONAL_RATIOS_SHAPE,
             exact=False,
         )
 

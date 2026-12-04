@@ -192,6 +192,41 @@ class TestProportionalInitializer(unittest.TestCase):
         actual = init.Proportional(ratios).with_context(*_eval_context()).evaluate()
         np.testing.assert_array_equal(actual, expected)
 
+    def test_shape_adapt_n_equals_c(self):
+        # Regression test for #242: C-length ratios when N == C must broadcast
+        # across the N-axis (rows), not the C-axis (columns).
+        name, _, _, time_frame, ipm, rng = _eval_context()
+        params = {"population": np.array([100, 200, 300], dtype=SimDType)}
+        scope = CustomScope(list("ABC"))
+        ctx = (name, params, scope, time_frame, ipm, rng)
+
+        actual_zero = init.Proportional([0.9, 0.1, 0.0]).with_context(*ctx).evaluate()
+        expected_zero = np.array([[90, 10, 0], [180, 20, 0], [270, 30, 0]])
+        np.testing.assert_array_equal(actual_zero, expected_zero)
+
+        actual_pos = init.Proportional([0.5, 0.3, 0.2]).with_context(*ctx).evaluate()
+        expected_pos = np.array([[50, 30, 20], [100, 60, 40], [150, 90, 60]])
+        np.testing.assert_array_equal(actual_pos, expected_pos)
+
+    def test_shape_adapt_scalar(self):
+        expected = (_POP_5x3 / 3).round().astype(SimDType)
+        for ratios in (2, 0.5, np.array(0.5)):
+            with self.subTest(ratios=ratios):
+                actual = (
+                    init.Proportional(ratios).with_context(*_eval_context()).evaluate()
+                )
+                np.testing.assert_array_equal(actual, expected)
+
+    def test_bad_shapes(self):
+        # N-length array when N != C and wrong 2D shape must fail.
+        for bad_ratios in (
+            [0.2, 0.2, 0.2, 0.2, 0.2],
+            [[0.5, 0.5]] * 5,
+        ):
+            with self.assertRaises(InitError) as cm:
+                init.Proportional(bad_ratios).with_context(*_eval_context()).evaluate()
+            self.assertIn("C- or NxC-shaped array of float64", str(cm.exception))
+
     def test_bad_args(self):
         with self.assertRaises(InitError):
             # row sums to zero!
