@@ -208,11 +208,19 @@ class TestProportionalInitializer(unittest.TestCase):
         expected_pos = np.array([[50, 30, 20], [100, 60, 40], [150, 90, 60]])
         np.testing.assert_array_equal(actual_pos, expected_pos)
 
+    def test_shape_adapt_scalar(self):
+        expected = (_POP_5x3 / 3).round().astype(SimDType)
+        for ratios in (2, 0.5, np.array(0.5)):
+            with self.subTest(ratios=ratios):
+                actual = (
+                    init.Proportional(ratios).with_context(*_eval_context()).evaluate()
+                )
+                np.testing.assert_array_equal(actual, expected)
+
     def test_bad_shapes(self):
-        # N-length array when N != C, scalar, and wrong 2D shape must fail.
+        # N-length array when N != C and wrong 2D shape must fail.
         for bad_ratios in (
             [0.2, 0.2, 0.2, 0.2, 0.2],
-            0.5,
             [[0.5, 0.5]] * 5,
         ):
             with self.assertRaises(InitError) as cm:

@@ -85,7 +85,7 @@ class Initializer(SimulationFunction[SimArray], ABC):
 
     def _condition_input_array(
         self,
-        value: NDArray | list,
+        value: NDArray | list | int | float,
         arg_name: str,
         *,
         dtype: DTypeLike,
@@ -211,9 +211,17 @@ class Explicit(Initializer):
 @dataclass(frozen=True)
 class _ProportionalRatiosShape(DataShape):
     """
-    An NxC shape for `Proportional.ratios` that only broadcasts 1D inputs as C-shaped
-    (across the N-axis), never as N-shaped or scalar.
+    A special shape shape for `Proportional.ratios`, which differs from the standard NxC
+    shape in by rejecting N-length arrays.
     """
+
+    # Developer note: For this use-case, passing in an N-length array is trivially
+    # equivalent to passing in a scalar 1. Row normalization would result in all
+    # compartments having equal ratios, no matter the values in the array. So for
+    # usability, it's probably better to treat that as an error.
+    #
+    # Providing a scalar is kind of a weird edge-case, anyway, but I see no reason to
+    # disallow it.
 
     @override
     def to_tuple(self, dim: Dimensions) -> tuple[int, ...]:
@@ -222,14 +230,14 @@ class _ProportionalRatiosShape(DataShape):
     @override
     def matches(self, dim: Dimensions, value: NDArray) -> bool:
         N, C = self.to_tuple(dim)
-        return value.shape in ((N, C), (C,))
+        return value.shape in ((N, C), (C,), ())
 
     @override
     def adapt(self, dim: Dimensions, value: NDArray[DataT]) -> NDArray[DataT]:
         N, C = self.to_tuple(dim)
         if value.shape == (N, C):
             return value
-        if value.shape == (C,):
+        if value.shape in ((C,), ()):
             return np.broadcast_to(value, shape=(N, C))
         raise ValueError("Not able to adapt shape.")
 
@@ -248,14 +256,19 @@ class Proportional(Initializer):
     Parameters
     ----------
     ratios :
-        A (C,)- or (N,C)-shaped array describing the ratios for each compartment.
-        Row values will be normalized, such that they sum to 1.
+        An array describing the ratios for each compartment.
+        An (N,C)-shaped array assigns a unique ratio to each compartment at each node.
+        A (C,)-shaped array assigns the same ratios to all nodes.
+        Any positive scalar will assign equal ratios to all compartments.
+        Row values will be automatically normalized, such that they sum to 1.
     """
 
     requirements = (_POPULATION_ATTR,)
 
     ratios: (
         NDArray[np.int64 | np.float64]
+        | int
+        | float
         | list[int]
         | list[float]
         | list[list[int]]
@@ -266,6 +279,8 @@ class Proportional(Initializer):
     def __init__(
         self,
         ratios: NDArray[np.int64 | np.float64]
+        | int
+        | float
         | list[int]
         | list[float]
         | list[list[int]]
