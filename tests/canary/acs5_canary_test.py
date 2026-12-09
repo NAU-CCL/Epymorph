@@ -34,6 +34,25 @@ def test_acs5_data_source(monkeypatch):
     assert result[0] > 0
 
 
+def test_acs5_variable_metadata_without_api_key(monkeypatch):
+    """
+    Verify that Census serves ACS5 variable metadata without an API key.
+    When Census started requiring an API key, they considered including metadata in that
+    requirement, but ultimately decided against it. This test checks, just in case they
+    change their policy and we don't notice.
+    """
+    monkeypatch.setattr(acs5, "census_api_key", lambda: None)
+    monkeypatch.setenv("EPYMORPH_CACHE_DISABLED", "true")
+
+    get_vars = acs5.ACS5Client.get_vars
+    get_vars.cache_clear()
+    try:
+        variables = get_vars(acs5.ACS5_YEARS[-1])
+        assert "B01001_001E" in variables
+    finally:
+        get_vars.cache_clear()
+
+
 def test_acs5_new_data_available(monkeypatch):
     """
     This checks if there is new data available in ACS5 that we haven't added to our
