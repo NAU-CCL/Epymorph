@@ -4,53 +4,131 @@ epymorph is open source software and we welcome your contributions and feedback.
 
 For general inquiries please contact us via email at Epymorph@nau.edu
 
-You can contribute directly to the codebase by [submitting Issues](https://github.com/NAU-CCL/Epymorph/issues) if you encounter bugs. We are also happy to consider [Pull Requests](https://github.com/NAU-CCL/Epymorph). In order to help us respond as fast as possible, please provide as much descriptive detail in your requests as you can. You might include code samples, error messages, input data, information about your operating system and Python version, and anything else that may be relevant.
+You can contribute directly to the codebase by [submitting Issues](https://github.com/NAU-CCL/Epymorph/issues)
+if you encounter bugs. Please provide as much descriptive detail as you can. You
+might include code samples, error messages, input data, information about your
+operating system and Python version, and anything else that may be relevant.
 
-## Development Setup
+We are also happy to consider [Pull Requests](https://github.com/NAU-CCL/Epymorph)
+to resolve existing project Issues.
 
-A correctly configured development environment is critical for contributing code to the project. For epymorph, that includes the following pieces:
+## Contributing code
+
+If you'd like to find an issue to work on, the best place to start is the GitHub
+Issues page. We try to label issues to indicate whether they are suitable for
+new contributors or might require more experience or decisions about project
+design and priorities.
+
+- **Contributors Welcome** marks well-defined issues that would be great for new
+  contributors. [Browse open issues labeled Contributors Welcome.](https://github.com/NAU-CCL/Epymorph/issues?q=is%3Aissue+is%3Aopen+label%3A%22Contributors+Welcome%22)
+- **For Maintainers** marks work the core team plans to lead, possibly because
+  scope is large, ill-defined, or involves complex design decisions. However you
+  are still welcome to join the conversation in the issue's thread to share your
+  own relevant use-cases, examples, ideas, etc.
+
+Issues that aren't labeled with either of these may exist in a gray area, and
+may be more suitable to domain experts or seasoned users of epymorph. This
+doesn't exclude outside contribution, but it means the discussion and review
+process may be more involved. It might be best to discuss your proposed approach
+with the maintainer team prior to getting started on such an issue.
+
+Please avoid picking up an issue that has been assigned to a specific user.
+
+### Submitting a pull request
+
+See the section below for instructions on setting up your development
+environment so you can work on your change. Follow the project's coding style
+and docstring formatting conventions as best you can. (We don't have a formal
+guide for this yet, but take a look at the surrounding code for starters.)
+Please include unit tests, when relevant. An ideal PR focuses on a single,
+well-defined change affecting a minimal set of files.
+
+Before submitting your PR, please run these checks locally. This helps ensure
+your code is formatted consistently, that it passes basic linting checks, and
+that there are no failed tests in the primary test suite.
+
+```bash
+uv run ruff check --no-fix .
+uv run ruff format --check
+uv run pytest tests/fast
+```
+
+When ruff and pytest report no issues, your code is ready for submission. Follow
+GitHub's standard process for submitting a pull request from your fork. In the
+PR description, please include 1) a brief description of the issue being
+addressed, 2) a link to that issue, 3) how your change addresses it, and 4) what
+steps did you follow to verify the fix or new feature?
+
+The maintainer team will attempt to review your PR within a reasonable
+timeframe, and we may have feedback requiring additional revision cycles.
+
+## Setting up your development environment
+
+A correctly-configured development environment is critical for contributing code
+to the project. For epymorph, that includes the following pieces:
 
 - the epymorph git repository, cloned to your development machine,
+- the Python project management software **uv** from Astral,
 - a python runtime of an appropriate version,
-- a virtual environment with dependencies installed,
-- an automated code formatter and linter, and
-- your IDE of choice (integrated development environment).
+- a virtual environment with dependencies installed, and
+- **ruff** for code formatting and linting.
 
-While there are many options that fulfill the above, our "official" recommended environment includes the following:
-
-- **uv** as a tool for python, project, and virtual environment management,
-- **ruff** as a code formatter and linter, and
-- **VS Code** as an IDE that integrates these tools.
-
-To set up our recommended environment follow these steps:
+Of course you can choose to use an IDE (integrated development environment) of
+your choice, or none at all. We tend to use VS Code (which is a good way to 
+start if you don't have your own preferences) so our recommended setup is as
+follows:
 
 1. [Install **uv**.](https://docs.astral.sh/uv/)
 1. [Install **VS Code**.](https://code.visualstudio.com/)
 1. [Clone the **epymorph** git repository.](https://github.com/NAU-CCL/Epymorph)
 1. Open the project folder in VS Code.
 1. Install the recommended extensions (which include Python, Jupyter, and ruff).
-1. Open a terminal in VS Code (which should open a shell in the project folder) and run `uv sync`; this will create a virtual environment and install epymorph's dependencies (including dev dependencies). Additionally if you don't already have python installed, uv will install a suitable version for you.
-1. VS Code may enable the new virtual environment automatically, but it may not. You can run the "Python: Select Interpreter" command from VS Code's command palette to be sure. You want to select the virtual environment in the project's ".venv" folder.
+1. Open a terminal in VS Code (which should open a shell in the project folder)
+and run `uv sync`; this will create a virtual environment and install epymorph's
+dependencies (including dev dependencies). Additionally if you don't already
+have python installed, uv will install a suitable version for you.
+1. VS Code may enable the new virtual environment automatically, but it may not.
+You can run the "Python: Select Interpreter" command from VS Code's command
+palette to be sure. You want to select the virtual environment in the project's
+".venv" folder.
 
-That's it! In the terminal, you can run the command `uv run epymorph --help` to check that epymorph has been successfully installed. You should see a description of epymorph's command-line interface.
+That's it! In the terminal, you can run the command `uv run epymorph --help` to
+check that epymorph has been successfully installed. You should see a
+description of epymorph's command-line interface.
 
-The included VS Code settings configure the editor to run linting checks and auto-format the code on file save. You should verify that this is true! Make a trivial change to a python code file, like adding some blank lines, and save the file. The formatter should fix the file to remove the extraneous blank lines. If it doesn't, double check your configuration. We require a strict auto-formatter in order to maintain a clean and readable change history and avoid unnecessary merge conflicts in contributions.
+The included VS Code settings configure the editor to run linting checks and
+auto-format the code on file save. You should verify that this is true! Make a
+trivial change to a python code file, like adding some blank lines, and save the
+file. The formatter should fix the file to remove the extraneous blank lines. If
+it doesn't, double check your configuration. We require a strict auto-formatter
+in order to maintain a clean and readable change history and avoid unnecessary
+merge conflicts in contributions.
 
-## Configuration
+### Configuring epymorph
 
-epymorph developers using VS Code will find it convenient to use a `.env` file in the project root for providing configuration values (i.e., environment variables; as noted in the README).
+epymorph developers using VS Code will find it convenient to create a `.env`
+file in the project root for providing configuration values (i.e., environment
+variables; as noted in the README).
 
-For example, `USAGE.ipynb` fetches data from the US Census and you'll need to provide an API key for that to work.
+For example, `USAGE.ipynb` fetches data from the US Census and you'll need to
+provide an API key for that to work.
 
-First [request an API key from the Census](https://api.census.gov/data/key_signup.html). Once you have the key (a sequence of letters and numbers), create a file named `.env` in the root of the epymorph project containing these contents (for example, assuming our key is "abcd1234"):
+First [request an API key from the Census](https://api.census.gov/data/key_signup.html).
+Once you have the key (a sequence of letters and numbers), create a file named
+`.env` in the root of the epymorph project containing these contents (for
+example, assuming the key is "abcd1234"):
 
 ```
 CENSUS_API_KEY=abcd1234
 ```
 
-You may need to reload VS Code first, but otherwise the values in this file will be used automatically. Of course you can set other environment variables here as well.
+You may need to reload VS Code first, but otherwise the values in this file will
+be used automatically. Of course you can set other environment variables here as
+well.
 
-## Versioning practices
+## Releases and versioning
+
+This section describes our processes for release management and versioning.
 
 epymorph uses three-part versions such as `1.2.3` and adheres to semantic
 versioning. The most significant change since the previous stable release
@@ -93,7 +171,7 @@ Python tools treat spellings such as `2.0.0-beta1` and `2.0.0b1` as the same
 version; using the normalized form in tags keeps release artifacts and
 automation consistent.
 
-## Version release checklist
+### Version release checklist
 
 Pre-release tasks:
 
@@ -127,12 +205,12 @@ Post release tasks:
    reference docs.
 2. Announce the release!
 
-## Rehearsing a release
+### Rehearsing a release
 
 The release workflow can be run manually, to publish to TestPyPI and create
-a draft GitHub Release (which can then be manually deleted). Note: TestPyPI uploads
-are public and versions cannot be reused even if deleted, so use a new version for
-subsequent rehearsals.
+a draft GitHub Release (which can then be manually deleted). Note: TestPyPI
+uploads are public and versions cannot be reused even if deleted, so use a new
+version for subsequent rehearsals.
 
 For each rehearsal:
 
