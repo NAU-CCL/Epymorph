@@ -182,7 +182,9 @@ extend-ignore-names = ["T", "S", "C", "E", "N", "X"]
 
 [tool.codespell]
 # Ref: https://github.com/codespell-project/codespell#using-a-config-file
-skip = '.git,.gitignore,.gitattributes,*.lock,*.css'
+skip = '.git,.git-meta,.gitignore,.gitattributes,.*cache,.venv,.tox,.eggs,*.egg-info,__pycache__,*.lock,*.css,*/build/*'
 check-hidden = true
+# Ignore embedded images in notebooks
 ignore-regex = '^\s*"image/\S+": ".*'
-# ignore-words-list = ''
+# nd - US state abbreviation (North Dakota), e.g. in epymorph/adrio/lodes.py
+ignore-words-list = 'nd'
