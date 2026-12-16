@@ -430,7 +430,7 @@ class _ACS5Mixin(ADRIO):
 class _ACS5FetchMixin(_ACS5Mixin, FetchADRIO[ResultT, ValueT]):
     """
     Mixin implementing some of `FetchADRIO`'s API for ADRIOs which fetch
-    data from the ACS5 API. At a minimum, implementors will need to
+    data from the ACS5 API. At a minimum, implementers will need to
     provide an initializer to set Fix/Fill values, and override `result_format`,
     `validate_result`, and `_variables` -- that is sufficient for simple cases.
     """
@@ -742,7 +742,7 @@ class PopulationByAge(_ACS5Mixin, ADRIO[np.int64, np.int64]):
     # a nice feature would be for ADRIOs to suggest defaults for their requirements,
     # so if someone doesn't provide a 'population_by_age_table' for us, we can add
     # it to the requirements resolution automatically; have to make sure this is done
-    # so that it's re-usable by other matching suggestions
+    # so that it's reusable by other matching suggestions
     # (e.g., three different PopByAge)
 
     POP_BY_AGE_TABLE = AttributeDef("population_by_age_table", int, Shapes.NxA)

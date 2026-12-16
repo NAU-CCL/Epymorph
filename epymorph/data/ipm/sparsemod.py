@@ -65,7 +65,7 @@ class SparseMod(CompartmentModel):
         ] = symbols.all_requirements
 
         # formulate the divisor so as to avoid dividing by zero;
-        # this is safe in this instance becase if the denominator is zero,
+        # this is safe in this instance because if the denominator is zero,
         # the numerator must also be zero
         N = Max(1, S + E + I_a + I_p + I_s + I_b + I_h + I_c1 + I_c2 + R)
         lambda_1 = (omega_1 * I_a + I_p + I_s + I_b + omega_2 * (I_h + I_c1 + I_c2)) / N

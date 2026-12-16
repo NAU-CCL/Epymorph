@@ -80,7 +80,7 @@ def munge(
     Apply select/group/aggregate operations to an output dataframe.
 
     This function powers many of our more-specialized output processing tools, but we
-    expose this general utility to enable re-use of this logic in more use-cases.
+    expose this general utility to enable reuse of this logic in more use-cases.
 
     Parameters
     ----------
@@ -271,7 +271,7 @@ def memoize_rume(
     Warning
     -------
     This is not a full serialization of the RUME, so if you change the RUME config
-    you should _not_ re-use the cache file; passing `refresh=True` is an easy way to
+    you should _not_ reuse the cache file; passing `refresh=True` is an easy way to
     make this function ignore any previously saved file.
     """
     path = Path(path)

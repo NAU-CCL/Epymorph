@@ -765,7 +765,7 @@ def munge_pipeline_output(
     Apply select/group/aggregate operations to an output dataframe.
 
     This function powers many of our more-specialized output processing tools, but we
-    expose this general utility to enable re-use of this logic in more use-cases.
+    expose this general utility to enable reuse of this logic in more use-cases.
 
     Parameters
     ----------

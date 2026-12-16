@@ -114,7 +114,7 @@ def calculate_expected_values():
 
     node_ids = ["04001", "04003", "04005", "04013", "04017"]
 
-    # load in shapefile data for use in centroid caclulations
+    # load in shapefile data for use in centroid calculations
     gdf = read_file(
         "https://www2.census.gov/geo/tiger/TIGER2020/COUNTY/tl_2020_us_county.zip",
         ignore_geometry=False,

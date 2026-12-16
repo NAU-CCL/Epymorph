@@ -739,7 +739,7 @@ class COVIDCountyCases(FetchADRIO[DateValueType, np.int64]):
 
 class _DataCDCAemtMg7gMixin(FetchADRIO[DateValueType, np.int64]):
     """
-    An mixin implemeting some of `FetchADRIO`'s API for ADRIOs which fetch
+    An mixin implementing some of `FetchADRIO`'s API for ADRIOs which fetch
     data from cdc.gov dataset aemt-mg7g: a.k.a.
     "Weekly United States Hospitalization Metrics by Jurisdiction, During Mandatory
     Reporting Period from August 1, 2020 to April 30, 2024, and for Data Reported
@@ -1584,7 +1584,7 @@ ResultT = TypeVar("ResultT", bound=np.generic)
 
 class _DataCDCMpgqJmmrMixin(FetchADRIO[DateValueType, ResultT]):
     """
-    An mixin implemeting some of `FetchADRIO`'s API for ADRIOs which fetch
+    An mixin implementing some of `FetchADRIO`'s API for ADRIOs which fetch
     data from cdc.gov dataset mpgq-jmmr: a.k.a.
     "Weekly Hospital Respiratory Data (HRD) Metrics by Jurisdiction,
     National Healthcare Safety Network (NHSN) (Preliminary)".

@@ -55,7 +55,7 @@ def calculate_travelers(
     Returns
     -------
     :
-        The effecitve movement, as an (N,N,C) array;
+        The effective movement, as an (N,N,C) array;
         "from source to destination, by compartment".
     """
     # Extract number of nodes and cohorts from the provided array.

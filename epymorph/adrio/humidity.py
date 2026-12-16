@@ -1,4 +1,4 @@
-"""ADRIOs for caculating absolute or relative humidity."""
+"""ADRIOs for calculating absolute or relative humidity."""
 
 import numpy as np
 from numpy.typing import NDArray

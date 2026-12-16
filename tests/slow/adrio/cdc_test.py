@@ -324,7 +324,7 @@ def test_covid_county_cases():
 def test_covid_county_cases_large_request():
     # NOTE: it's a little weird to VCR this one, since the error was server-side
     # (414 response). But at least this proves it worked once.
-    # *Truly* testing this requires re-recording the casette however.
+    # *Truly* testing this requires re-recording the cassette however.
 
     # Let's query many counties: all except 2.
     all_counties = CountyScope.all(year=2019)

@@ -130,7 +130,7 @@ def test_npy_06(npy):
 
 
 def test_npy_07(tmp_path):
-    # For an npy file, speciying array_name is not allowed
+    # For an npy file, specifying array_name is not allowed
     with pytest.raises(ValueError, match="do not specify an `array_name`"):
         numpy.NumpyFile(
             file_path=tmp_path / "foo.npy",

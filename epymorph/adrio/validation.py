@@ -300,8 +300,8 @@ def on_structured(validator: Validator) -> Validator:
     """
     Wrap a validator function so that it can check the values of structured arrays.
     This presumes that the validator can be applied to all elements of the structured
-    array in the same way. That is: it will likely work for homogenous types but not
-    heterogenous types.
+    array in the same way. That is: it will likely work for homogeneous types but not
+    heterogeneous types.
 
     Parameters
     ----------
@@ -311,7 +311,7 @@ def on_structured(validator: Validator) -> Validator:
     Returns
     -------
     :
-        The validator function adapated to work for structured arrays.
+        The validator function adapted to work for structured arrays.
     """
 
     def _on_structured(values: NDArray) -> ValidationResult:

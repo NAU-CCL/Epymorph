@@ -992,7 +992,7 @@ class PlotRendererPipeline:
             elif legend == "outside":
                 ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
 
-            # Legend lines shoulld be fully opaque,
+            # Legend lines should be fully opaque,
             # even if the lines in the plot are transparent.
             if (leg := ax.get_legend()) is not None:
                 for handle in leg.get_lines():

@@ -96,7 +96,7 @@ class Database(Generic[T]):
     See Also
     --------
     `Database` is mostly used to store raw-form parameter values declared by the user.
-    In constrast [epymorph.database.DataResolver][] stores fully-evaluated parameters
+    In contrast [epymorph.database.DataResolver][] stores fully-evaluated parameters
     optimized for use by simulation logic.
 
     Parameters
@@ -229,7 +229,7 @@ def adapt(
     Returns
     -------
     :
-        The adapated array.
+        The adapted array.
 
     Raises
     ------
@@ -1050,7 +1050,7 @@ def _(
     ipm: BaseCompartmentModel | None,
     rng: np.random.Generator | None,
 ) -> AttributeArray:
-    # Evluate scalars.
+    # Evaluate scalars.
     # scalar value or python collection: re-pack it as a numpy array
     return np.asarray(value, dtype=None)
 

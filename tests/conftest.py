@@ -89,7 +89,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 # Fixture `vcr_config`:
-# Modules can add/override VCR constructor options by overridding this fixture.
+# Modules can add/override VCR constructor options by overriding this fixture.
 # The value should be a dict, whose items will be merged with the VCR init kwargs.
 @pytest.fixture(scope="module")
 def vcr_config():

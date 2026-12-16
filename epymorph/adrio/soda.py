@@ -134,7 +134,7 @@ class SelectClause(Protocol):
     @abstractmethod
     def result_dtype(self) -> ColumnType:
         """The data type of the result."""
-        # This is really just here to avoid issues with dataclasses and inheritence.
+        # This is really just here to avoid issues with dataclasses and inheritance.
 
 
 @dataclass(frozen=True, slots=True)
@@ -428,7 +428,7 @@ class Descending(OrderClause):
 @dataclass(frozen=True, slots=True)
 class Query:
     """
-    A complete SOQL query, which includes oen or more select clauses,
+    A complete SOQL query, which includes one or more select clauses,
     exactly one where clause, and any number of order-by clauses.
 
     Parameters

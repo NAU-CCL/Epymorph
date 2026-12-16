@@ -12,7 +12,7 @@ from epymorph.simulation import Tick, TickDelta, TickIndex
 from epymorph.util import row_normalize
 
 _COMMUTERS_ATTRIB = AttributeDef(
-    "commuters", int, Shapes.NxN, comment="A node-to-node commuters marix."
+    "commuters", int, Shapes.NxN, comment="A node-to-node commuters matrix."
 )
 
 

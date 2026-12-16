@@ -40,7 +40,7 @@
 #
 # The job.sh file configures Slurm job settings and executes Python with a proper environment.
 # The example-job.py file is where the simulation is configured and run, and where the results
-# are dealt with. The job.sh file is designed to be re-usable (maybe with small modifications)
+# are dealt with. The job.sh file is designed to be reusable (maybe with small modifications)
 # while the *.py file is designed to be specific to your simulation task.
 #
 # === Usage ===

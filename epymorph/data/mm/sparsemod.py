@@ -17,7 +17,7 @@ class SparsemodClause(MovementClause):
 
     requirements = (
         AttributeDef(
-            "commuters", int, Shapes.NxN, comment="A node-to-node commuters marix."
+            "commuters", int, Shapes.NxN, comment="A node-to-node commuters matrix."
         ),
         AttributeDef(
             "centroid",
