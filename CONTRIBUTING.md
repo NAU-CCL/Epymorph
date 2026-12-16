@@ -34,6 +34,11 @@ with the maintainer team prior to getting started on such an issue.
 
 Please avoid picking up an issue that has been assigned to a specific user.
 
+Additionally, please avoid adding or changing package dependencies, tools,
+workflows, or configuration settings to the project without discussing with the
+maintainer team first. We reserve the right to reject contributions on these
+grounds, in the interest of keeping the project as slim and stable as possible.
+
 ### Submitting a pull request
 
 See the section below for instructions on setting up your development
