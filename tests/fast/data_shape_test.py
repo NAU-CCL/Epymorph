@@ -116,7 +116,7 @@ class DataShape(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=error):
                     shape.adapt(_dim, input_value)
             else:
-                # If expected is not None, anticipate adapation to be successful;
+                # If expected is not None, anticipate adaptation to be successful;
                 # check returned value is a match.
                 actual = shape.adapt(_dim, input_value)
                 if self.assert_not_none(actual, msg=error):

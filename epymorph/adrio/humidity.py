@@ -106,7 +106,7 @@ class AbsoluteHumidity(ADRIO[np.float64, np.float64]):
     This ADRIO requires two data attributes:
 
     - "temperature": the air temperature in degrees Celsius
-    - "dewpoint": the dew-point temperature in degress Celsius
+    - "dewpoint": the dew-point temperature in degrees Celsius
     """
 
     requirements = (_TEMPERATURE, _DEWPOINT)
@@ -160,7 +160,7 @@ class RelativeHumidity(ADRIO[np.float64, np.float64]):
     This ADRIO requires two data attributes:
 
     - "temperature": the air temperature in degrees Celsius
-    - "dewpoint": the dew-point temperature in degress Celsius
+    - "dewpoint": the dew-point temperature in degrees Celsius
     """
 
     requirements = (_TEMPERATURE, _DEWPOINT)
