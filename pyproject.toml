@@ -179,3 +179,10 @@ ignore = [
 # These variable names are very convenient for describing simulation dimensions,
 # so we'll special-case them.
 extend-ignore-names = ["T", "S", "C", "E", "N", "X"]
+
+[tool.codespell]
+# Ref: https://github.com/codespell-project/codespell#using-a-config-file
+skip = '.git,.gitignore,.gitattributes,*.lock,*.css'
+check-hidden = true
+ignore-regex = '^\s*"image/\S+": ".*'
+# ignore-words-list = ''
