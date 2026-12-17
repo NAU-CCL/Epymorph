@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -5,6 +7,7 @@ import pytest
 from epymorph.attribute import NamePattern
 from epymorph.data.ipm.sirh import SIRH
 from epymorph.data.mm.no import No
+from epymorph.data_type import SimDType
 from epymorph.forecasting.dynamic_params import Static
 from epymorph.forecasting.ensemble_kalman_filter import EnsembleKalmanFilterSimulator
 from epymorph.forecasting.filter import ModelLink, Observations
@@ -21,6 +24,70 @@ from epymorph.simulator.basic.basic_simulator import BasicSimulator
 from epymorph.time import EveryNDays, TimeFrame
 from epymorph.tools.data import munge
 from epymorph.util import to_date_value_array
+
+
+@pytest.mark.parametrize("has_estimated_params", [False, True])
+def test_pipeline_dataframe(filter_output, has_estimated_params):
+    output = filter_output
+    param_name = NamePattern.of("test_0")
+    if has_estimated_params:
+        output.estimated_params[param_name][0, 0, 0] = 0.25
+    else:
+        config = replace(output.simulator.config, unknown_params={})
+        output = replace(
+            output,
+            simulator=replace(output.simulator, config=config),
+            final_params={},
+            estimated_params={},
+        )
+
+    actual = output.dataframe
+    rume = output.rume
+
+    # Check that the unique values in each index column match what is expected.
+    expected_index_values = {
+        "realization": np.arange(output.num_realizations),
+        "tick": np.arange(rume.num_ticks),
+        "date": rume.time_frame.to_numpy(),
+        "node": rume.scope.node_ids,
+    }
+    for name, values in expected_index_values.items():
+        pd.testing.assert_index_equal(
+            pd.Index(actual[name].unique()),
+            pd.Index(values),
+            exact=False,
+            check_order=False,
+            obj=f"Unique {name} values",
+        )
+
+    pd.testing.assert_index_equal(
+        actual.columns[:4], pd.Index(expected_index_values.keys())
+    )
+
+    # Check that each combination of index values is unique.
+    row_keys = pd.MultiIndex.from_frame(actual[expected_index_values.keys()])
+    pd.testing.assert_index_equal(row_keys, row_keys.unique())
+
+    # Check the data columns.
+    expected_data = {
+        **{
+            compartment.name.full: output.compartments[..., i].ravel().astype(SimDType)
+            for i, compartment in enumerate(rume.ipm.compartments)
+        },
+        **{
+            event.name.full: output.events[..., i].ravel().astype(SimDType)
+            for i, event in enumerate(rume.ipm.events)
+        },
+    }
+    if has_estimated_params:
+        day_indices = np.arange(rume.time_frame.days).repeat(rume.num_tau_steps)
+        expected_data[str(param_name)] = (
+            output.estimated_params[param_name][:, day_indices, :]
+            .ravel()
+            .astype(np.float64)
+        )
+
+    pd.testing.assert_frame_equal(actual.iloc[:, 4:], pd.DataFrame(expected_data))
 
 
 def test_basic_pipeline_munge(rume, filter_output):
