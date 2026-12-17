@@ -1,5 +1,6 @@
 # ruff: noqa: N806
 import warnings
+from datetime import date
 from typing import Sequence
 
 import pytest
@@ -726,3 +727,48 @@ def test_event_index(sir_ipm):
 
 def test_event_indices(sir_ipm):
     assert sir_ipm.select.events("S->I", "I->R").event_indices == (0, 1)
+
+
+@pytest.mark.parametrize("shape", [Shapes.NxC, Shapes.NxN, Shapes.NxA, Shapes.AxN])
+def test_create_requirement_with_unsupported_shape(shape):
+    # Test requirements must have a shape the simulation can broadcast to TxN.
+    with pytest.raises(IPMValidationError, match="(?i)invalid requirements.*beta"):
+
+        class MyIpm(CompartmentModel):
+            compartments = [compartment("S"), compartment("I")]
+            requirements = [AttributeDef("beta", float, shape)]
+
+            def edges(self, symbols):
+                S, I = symbols.all_compartments
+                [beta] = symbols.all_requirements
+                return [edge(S, I, rate=beta * S * I)]
+
+
+@pytest.mark.parametrize("dtype", [str, date, (("x", float), ("y", float))])
+def test_create_requirement_with_unsupported_type(dtype):
+    # Test requirements must be numbers, since rate expressions use them.
+    with pytest.raises(IPMValidationError, match="(?i)invalid requirements.*beta"):
+
+        class MyIpm(CompartmentModel):
+            compartments = [compartment("S"), compartment("I")]
+            requirements = [AttributeDef("beta", dtype, Shapes.N)]
+
+            def edges(self, symbols):
+                S, I = symbols.all_compartments
+                [beta] = symbols.all_requirements
+                return [edge(S, I, rate=beta * S * I)]
+
+
+@pytest.mark.parametrize("shape", [Shapes.Scalar, Shapes.T, Shapes.N, Shapes.TxN])
+@pytest.mark.parametrize("dtype", [int, float])
+def test_create_requirement_with_supported_shape_and_type(shape, dtype):
+    class MyIpm(CompartmentModel):
+        compartments = [compartment("S"), compartment("I")]
+        requirements = [AttributeDef("beta", dtype, shape)]
+
+        def edges(self, symbols):
+            S, I = symbols.all_compartments
+            [beta] = symbols.all_requirements
+            return [edge(S, I, rate=beta * S * I)]
+
+    assert MyIpm().requirements[0].shape == shape
