@@ -7,6 +7,7 @@ import pytest
 from epymorph.attribute import NamePattern
 from epymorph.data.ipm.sirh import SIRH
 from epymorph.data.mm.no import No
+from epymorph.data_type import SimDType
 from epymorph.forecasting.dynamic_params import Static
 from epymorph.forecasting.ensemble_kalman_filter import EnsembleKalmanFilterSimulator
 from epymorph.forecasting.filter import ModelLink, Observations
@@ -70,19 +71,21 @@ def test_pipeline_dataframe(filter_output, has_estimated_params):
     # Check the data columns.
     expected_data = {
         **{
-            compartment.name.full: output.compartments[..., i].ravel()
+            compartment.name.full: output.compartments[..., i].ravel().astype(SimDType)
             for i, compartment in enumerate(rume.ipm.compartments)
         },
         **{
-            event.name.full: output.events[..., i].ravel()
+            event.name.full: output.events[..., i].ravel().astype(SimDType)
             for i, event in enumerate(rume.ipm.events)
         },
     }
     if has_estimated_params:
         day_indices = np.arange(rume.time_frame.days).repeat(rume.num_tau_steps)
-        expected_data[str(param_name)] = output.estimated_params[param_name][
-            :, day_indices, :
-        ].ravel()
+        expected_data[str(param_name)] = (
+            output.estimated_params[param_name][:, day_indices, :]
+            .ravel()
+            .astype(np.float64)
+        )
 
     pd.testing.assert_frame_equal(actual.iloc[:, 4:], pd.DataFrame(expected_data))
 
