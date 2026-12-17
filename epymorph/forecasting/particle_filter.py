@@ -14,6 +14,7 @@ from epymorph.attribute import NamePattern
 from epymorph.forecasting.filter import (
     FilterOutput,
     FilterSimulator,
+    _FilterHistory,
     _FilterUpdateResult,
 )
 
@@ -160,7 +161,9 @@ class ParticleFilterSimulator(FilterSimulator[_ParticleFilterContext]):
         prior_params: Mapping[NamePattern, NDArray],
         filter_context: _ParticleFilterContext,
         rng: np.random.Generator,
-    ) -> _FilterUpdateResult:
+        *,
+        history: _FilterHistory,
+    ) -> _FilterUpdateResult[_ParticleFilterContext]:
         """
         Update step of the particle filter. Each node is updated independently then the
         state of each particle is reassembled. The update step uses systematic

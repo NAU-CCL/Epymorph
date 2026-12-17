@@ -129,6 +129,26 @@ _FilterContextT = TypeVar("_FilterContextT")
 
 
 @dataclass(frozen=True)
+class _FilterHistory:
+    """Populated ensemble histories through the current observation window."""
+
+    initial: NDArray[SimDType]
+    """Initial home-node compartments with axes realization, node, compartment."""
+
+    initial_params: Mapping[NamePattern, NDArray[np.float64]]
+    """Initial parameters with axes realization, node."""
+
+    compartments: NDArray[SimDType]
+    """Reported compartments with axes realization, tau step, node, compartment."""
+
+    events: NDArray[SimDType]
+    """Reported event counts with axes realization, tau step, node, event."""
+
+    estimated_params: Mapping[NamePattern, NDArray[np.float64]]
+    """Parameters with axes realization, day, node."""
+
+
+@dataclass(frozen=True)
 class _FilterUpdateResult(Generic[_FilterContextT]):
     """
     Result of the update step of a filter algorithm.
@@ -138,6 +158,7 @@ class _FilterUpdateResult(Generic[_FilterContextT]):
     current_params: Mapping[NamePattern, NDArray]
     posterior_values: np.ndarray
     filter_context: _FilterContextT
+    history: _FilterHistory | None = None
 
 
 @dataclass(frozen=True)
@@ -152,6 +173,7 @@ class _RunFilterResult(Generic[_FilterContextT]):
     compartments: NDArray[SimDType]
     events: NDArray[SimDType]
     initial: NDArray[SimDType]
+    initial_params: Mapping[NamePattern, NDArray[np.float64]]
     estimated_params: Mapping[NamePattern, NDArray[np.float64]]
     posterior_values: NDArray
     filter_context: _FilterContextT
@@ -217,12 +239,21 @@ class FilterSimulator(PipelineSimulator, Generic[_FilterContextT]):
         prior_params: Mapping[NamePattern, NDArray],
         filter_context: _FilterContextT,
         rng: np.random.Generator,
-    ) -> _FilterUpdateResult:
-        """Run the update step of the filter."""
+        *,
+        history: _FilterHistory,
+    ) -> _FilterUpdateResult[_FilterContextT]:
+        """
+        Run an update with the accumulated history available to the algorithm.
+
+        The history contains revisions from earlier updates and the newly simulated
+        window. Treat its arrays as read-only and return any revisions in a history
+        with the same shapes and parameter keys. The current compartments are by home
+        node and, with the current parameters, seed the next simulation window.
+        """
 
     def _run_filter(self, rng: np.random.Generator) -> _RunFilterResult:
         """
-        Run the particle filter simulation.
+        Run the simulation and assimilate observations window by window.
 
         Parameters
         ----------
@@ -232,7 +263,7 @@ class FilterSimulator(PipelineSimulator, Generic[_FilterContextT]):
         Returns
         -------
         :
-            The output of the particle filter.
+            The output of the filter.
         """
         # Precompute ADRIO values.
         context = Context.of(
@@ -295,6 +326,9 @@ class FilterSimulator(PipelineSimulator, Generic[_FilterContextT]):
         )
 
         initial = current_compartments.copy()
+        initial_params = {
+            name: values.copy() for name, values in current_params.items()
+        }
 
         # Determine the number of observations and their associated time frames.
         time_frames, labels = self._observation_time_frames(
@@ -376,7 +410,25 @@ class FilterSimulator(PipelineSimulator, Generic[_FilterContextT]):
                 prior_params=current_params,
                 filter_context=filter_context,
                 rng=rng,
+                history=_FilterHistory(
+                    initial=initial,
+                    initial_params=initial_params,
+                    compartments=compartments[:, :step_right],
+                    events=events[:, :step_right],
+                    estimated_params={
+                        name: values[:, :day_right]
+                        for name, values in estimated_params.items()
+                    },
+                ),
             )
+
+            if (history := filter_update_result.history) is not None:
+                initial = history.initial
+                initial_params = history.initial_params
+                compartments[:, :step_right] = history.compartments
+                events[:, :step_right] = history.events
+                for name, values in estimated_params.items():
+                    values[:, :day_right] = history.estimated_params[name]
 
             current_compartments = filter_update_result.current_compartments
             current_params = filter_update_result.current_params
@@ -395,6 +447,7 @@ class FilterSimulator(PipelineSimulator, Generic[_FilterContextT]):
             compartments=compartments,
             events=events,
             initial=initial,
+            initial_params=initial_params,
             posterior_values=np.stack(posterior_values, axis=1),
             estimated_params=estimated_params,
             filter_context=filter_context,

@@ -3,7 +3,7 @@ Simulator and utility classes for running an ensemble Kalman filter for state an
 parameter estimation.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Mapping
 
 import numpy as np
@@ -14,8 +14,24 @@ from epymorph.attribute import NamePattern
 from epymorph.forecasting.filter import (
     FilterOutput,
     FilterSimulator,
+    _FilterHistory,
     _FilterUpdateResult,
 )
+
+
+def _kalman_gain(
+    values: NDArray, simulated_dev: NDArray, residual_cov_inverse: NDArray
+) -> NDArray:
+    """
+    Compute the gain for values with realizations on the first axis.
+
+    Simulated observation deviations have axes realization and observed quantity.
+    The gain has the remaining value axes followed by the observed quantity axis.
+    """
+    values_dev = values - values.mean(axis=0, keepdims=True)
+    cov_const = 1 / (values.shape[0] - 1)
+    cross_cov = cov_const * (np.moveaxis(values_dev, 0, -1) @ simulated_dev)
+    return cross_cov @ residual_cov_inverse
 
 
 @dataclass(frozen=True)
@@ -35,10 +51,17 @@ class EnsembleKalmanFilterOutput(FilterOutput):
     ----------
     simulator :
         The simulator used to produce the output.
+    initial_params :
+        Smoothed initial values for each unknown parameter, by realization and node.
     """
 
     simulator: "EnsembleKalmanFilterSimulator"
     """The simulator used to produce the output."""
+
+    initial_params: Mapping[NamePattern, NDArray[np.float64]] = field(
+        default_factory=dict, kw_only=True
+    )
+    """Smoothed initial values for each unknown parameter, by realization and node."""
 
 
 @dataclass(frozen=True)
@@ -64,7 +87,12 @@ class EnsembleKalmanFilterSimulator(FilterSimulator[_EnsembleKalmanFilterContext
     movement_data_mode :
         Report compartment and event time series by visit node (the default) or home
         node. Final compartments always use home nodes.
+    smooth :
+        Update the full ensemble history with each observation. Defaults to True.
+        Set to False to apply each observation only to the current ensemble.
     """
+
+    smooth: bool = field(default=True, kw_only=True)
 
     @override
     def _initialize_filter_context(self):
@@ -79,7 +107,9 @@ class EnsembleKalmanFilterSimulator(FilterSimulator[_EnsembleKalmanFilterContext
         prior_params: Mapping[NamePattern, NDArray],
         filter_context: _EnsembleKalmanFilterContext | None,
         rng: np.random.Generator,
-    ) -> _FilterUpdateResult:
+        *,
+        history: _FilterHistory,
+    ) -> _FilterUpdateResult[_EnsembleKalmanFilterContext]:
         """
         Run the update step of the ensemble Kalman filter (EnKF) for each node
         independently. The EnKF update can produce negative values so the
@@ -88,11 +118,31 @@ class EnsembleKalmanFilterSimulator(FilterSimulator[_EnsembleKalmanFilterContext
         compartments, parameters, and predicted values separately. In particular this
         decomposition assumes the parameters are conditionally independent (conditioned
         on the compartment values) from the observed values.
+
+        With smoothing enabled, the initial ensemble and each recorded compartment,
+        event, and parameter slice are updated using their own gains and the current
+        observation residuals.
         """
         posterior_value = current_predictions.copy().astype(np.float64)
 
         current_compartments = prior_compartments.copy()
         current_params = {k: prior_params[k].copy() for k in prior_params.keys()}
+        initial = history.initial.copy()
+        initial_params = {
+            name: values.copy() for name, values in history.initial_params.items()
+        }
+        compartment_history = history.compartments.copy()
+        event_history = history.events.copy()
+        param_history = {
+            name: values.copy() for name, values in history.estimated_params.items()
+        }
+
+        # Give the initial ensembles a one-slice time axis for the history updates.
+        count_histories = (initial[:, np.newaxis], compartment_history, event_history)
+        parameter_histories = [
+            values[:, np.newaxis] for values in initial_params.values()
+        ]
+        parameter_histories.extend(param_history.values())
 
         # Hard code localization
         for i_node in range(self.rume.scope.nodes):
@@ -113,68 +163,43 @@ class EnsembleKalmanFilterSimulator(FilterSimulator[_EnsembleKalmanFilterContext
             simulated_dev = simulated_observations - simulated_mean
             residual_cov = cov_const * np.matmul(simulated_dev.T, simulated_dev)
             residual_cov_inverse = np.linalg.pinv(residual_cov)
+            residuals = observation - simulated_observations
 
-            # Update compartments.
-            compartments_mean = np.mean(current_compartments[:, i_node, :], axis=0)
-            compartments_dev = (
-                # Relies on numpy broadcasting rules, i.e. left padding shape.
-                current_compartments[:, i_node, :] - compartments_mean
+            kalman_gain_compartments = _kalman_gain(
+                current_compartments[:, i_node, :], simulated_dev, residual_cov_inverse
             )
-            compartments_cross_cov = cov_const * np.matmul(
-                compartments_dev.T, simulated_dev
-            )
-            kalman_gain_compartments = compartments_cross_cov @ residual_cov_inverse
+            compartments_correction = np.rint(
+                residuals @ kalman_gain_compartments.T
+            ).astype(np.int64)
+            current_compartments[:, i_node, :] += compartments_correction
 
-            for i_ensemble in range(self.num_realizations):
-                residual = (
-                    observation - simulated_observations[i_ensemble, ...]
-                ).reshape((-1, 1))
-
-                compartments_correction = (
-                    np.rint(kalman_gain_compartments @ residual)
-                    .astype(np.int64)
-                    .squeeze()
+            for values in current_params.values():
+                gain = _kalman_gain(
+                    values[:, i_node], simulated_dev, residual_cov_inverse
                 )
-                current_compartments[i_ensemble, i_node, :] += compartments_correction
+                values[:, i_node] += residuals @ gain
 
-            # Update estimated parameters.
-            params_dev = {}
-            for k in current_params.keys():
-                params_mean = np.mean(current_params[k][:, i_node])
-                params_dev[k] = current_params[k][:, i_node] - params_mean
-
-            kalman_gain_params = {}
-            for k in params_dev.keys():
-                params_cross_cov = cov_const * np.matmul(params_dev[k], simulated_dev)
-                kalman_gain_params[k] = params_cross_cov @ residual_cov_inverse
-
-            for i_ensemble in range(self.num_realizations):
-                residual = (
-                    observation - simulated_observations[i_ensemble, ...]
-                ).reshape((-1, 1))
-
-                for name in kalman_gain_params.keys():
-                    params_correction = (kalman_gain_params[name] @ residual).squeeze()
-                    current_params[name][i_ensemble, i_node] += params_correction
-
-            # Update estimation of observed data.
-            prediction_mean = current_predictions[:, i_node, ...].mean(
-                axis=0, keepdims=True
+            kalman_gain_prediction = _kalman_gain(
+                current_predictions[:, i_node, ...], simulated_dev, residual_cov_inverse
             )
-            prediction_dev = current_predictions[:, i_node, ...] - prediction_mean
+            posterior_value[:, i_node, ...] += residuals @ kalman_gain_prediction.T
 
-            prediction_cross_cov = cov_const * np.matmul(
-                prediction_dev.T, simulated_dev
-            )
-            kalman_gain_prediction = prediction_cross_cov @ residual_cov_inverse
+            if not self.smooth:
+                continue
 
-            for i_ensemble in range(self.num_realizations):
-                residual = (
-                    observation - simulated_observations[i_ensemble, ...]
-                ).reshape((-1, 1))
+            for counts in count_histories:
+                for step in range(counts.shape[1]):
+                    values = counts[:, step, i_node, :]
+                    gain = _kalman_gain(values, simulated_dev, residual_cov_inverse)
+                    correction = np.rint(residuals @ gain.T).astype(values.dtype)
+                    values += correction
+                    np.maximum(values, 0, out=values)
 
-                posterior_correction = (kalman_gain_prediction @ residual).squeeze()
-                posterior_value[i_ensemble, i_node, ...] += posterior_correction
+            for estimates in parameter_histories:
+                for day in range(estimates.shape[1]):
+                    values = estimates[:, day, i_node]
+                    gain = _kalman_gain(values, simulated_dev, residual_cov_inverse)
+                    values += residuals @ gain
 
         current_compartments = np.clip(current_compartments, a_min=0, a_max=None)
         posterior_value = np.clip(posterior_value, a_min=0, a_max=None)
@@ -183,6 +208,13 @@ class EnsembleKalmanFilterSimulator(FilterSimulator[_EnsembleKalmanFilterContext
             current_params=current_params,
             posterior_values=posterior_value,
             filter_context=_EnsembleKalmanFilterContext(),
+            history=_FilterHistory(
+                initial=initial,
+                initial_params=initial_params,
+                compartments=compartment_history,
+                events=event_history,
+                estimated_params=param_history,
+            ),
         )
 
     @override
@@ -195,6 +227,7 @@ class EnsembleKalmanFilterSimulator(FilterSimulator[_EnsembleKalmanFilterContext
             compartments=run_filter_result.compartments,
             events=run_filter_result.events,
             initial=run_filter_result.initial,
+            initial_params=run_filter_result.initial_params,
             estimated_params=run_filter_result.estimated_params,
             posterior_values=run_filter_result.posterior_values,
             movement_data_mode=self.movement_data_mode,
