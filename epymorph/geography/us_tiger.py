@@ -25,11 +25,13 @@ from typing import (
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import requests
 from typing_extensions import override
 
 from epymorph.adrio.adrio import ProgressCallback
 from epymorph.cache import (
     CacheMissError,
+    FileReadError,
     check_file_in_cache,
     load_bundle_from_cache,
     load_or_fetch_url,
@@ -186,11 +188,30 @@ def _load_tiger_data(
         # Fetch the contents of each file and read them as a DataFrame.
         dfs = list[pd.DataFrame]()
         for i, u in enumerate(urls):
-            df = load_or_fetch_url(
-                url=u,
-                cache_path=_url_to_cache_path(u),
-                map_fn=read_file,
-            )
+            try:
+                df = load_or_fetch_url(
+                    url=u,
+                    cache_path=_url_to_cache_path(u),
+                    map_fn=read_file,
+                )
+            except requests.RequestException as e:
+                msg = (
+                    "Unable to retrieve TIGER files for US Census geography: "
+                    "epymorph needed a file that is not in its local cache, "
+                    "and could not download it from the U.S. Census Bureau.\n"
+                    f"URL: {u}\n"
+                    "Check that this URL can be reached from the environment "
+                    "running epymorph, and try again once it can."
+                )
+                raise GeographyError(msg) from e
+            except FileReadError as e:
+                msg = (
+                    "Unable to retrieve TIGER files for US Census geography: "
+                    "the file could not be read, "
+                    "so it may be incomplete or malformed.\n"
+                    f"URL: {u}"
+                )
+                raise GeographyError(msg) from e
             dfs.append(df)
             if progress is not None:
                 progress((i + 1) / processing_steps, None)
@@ -206,6 +227,8 @@ def _load_tiger_data(
         selection = combined_df["GEOID"].apply(STATE.truncate).isin(_SUPPORTED_STATES)
         selected_df = combined_df[selection]
         return selected_df if ignore_geometry else gpd.GeoDataFrame(selected_df)
+    except GeographyError:
+        raise
     except Exception as e:
         msg = "Unable to retrieve TIGER files for US Census geography."
         raise GeographyError(msg) from e
