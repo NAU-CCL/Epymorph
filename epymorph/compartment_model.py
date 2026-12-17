@@ -28,6 +28,8 @@ from sympy import Add, Expr, Float, Integer, Symbol
 from typing_extensions import override
 
 from epymorph.attribute import AbsoluteName, AttributeDef
+from epymorph.data_shape import Shapes
+from epymorph.data_type import dtype_str
 from epymorph.error import IPMValidationError
 from epymorph.strata import DEFAULT_STRATA, META_STRATA, gpm_strata
 from epymorph.sympy_shim import simplify, simplify_sum, substitute, to_symbol
@@ -826,6 +828,34 @@ def _check_field_def(
         raise IPMValidationError(err)
 
 
+_REQUIREMENT_SHAPES = (Shapes.Scalar, Shapes.T, Shapes.N, Shapes.TxN)
+"""The shapes a requirement can have: the simulation broadcasts each one to TxN."""
+
+_REQUIREMENT_TYPES = (int, float)
+"""The types a requirement can have: requirements are used in rate expressions."""
+
+
+def _check_requirements(model_cls: type) -> None:
+    # only validate requirements that are defined on the class itself, not from a parent
+    requirements = model_cls.__dict__.get("requirements")
+    if requirements is None:
+        return
+    err_prefix = f"Invalid requirements in {model_cls.__name__}"
+    for req in requirements:
+        if req.shape not in _REQUIREMENT_SHAPES:
+            err = (
+                f"{err_prefix}: '{req.name}' has shape {req.shape}, "
+                "but requirements must have shape S, T, N, or TxN."
+            )
+            raise IPMValidationError(err)
+        if req.type not in _REQUIREMENT_TYPES:
+            err = (
+                f"{err_prefix}: '{req.name}' has type {dtype_str(req.type)}, "
+                "but requirements must have type int or float."
+            )
+            raise IPMValidationError(err)
+
+
 def _get_concrete_method_from_mro(cls: type, member_name: str) -> object | None:
     """Return the closest non-abstract method from the class's MRO (or None)."""
     for current in cls.mro():
@@ -843,6 +873,7 @@ def _validate_compartment_model(model_cls: type[CompartmentModel]) -> None:
     """Validate an IPM definition."""
     _check_field_def(model_cls, "compartments", CompartmentDef, at_least_one=True)
     _check_field_def(model_cls, "requirements", AttributeDef, at_least_one=False)
+    _check_requirements(model_cls)
     # Make compartments and requirements immutable.
     model_cls.compartments = tuple(model_cls.compartments)
     model_cls.requirements = tuple(model_cls.requirements)
