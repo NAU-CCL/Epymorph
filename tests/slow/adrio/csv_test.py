@@ -39,7 +39,7 @@ def test_csv_n_01(tmp_path, rng):
         year=2015,
     )
     to_postal_code = get_states(2015).state_fips_to_code
-    nodes = [to_postal_code[x] for x in data_scope.node_ids]
+    nodes = [to_postal_code[x] for x in data_scope.node_ids] + ["XX"]
 
     tmp_file = tmp_path / "population.csv"
     data_df = _generate_n_data(rng, nodes)
@@ -179,6 +179,22 @@ def test_csv_n_05(tmp_path, rng):
         ).with_context(scope=scope).evaluate()
 
 
+@pytest.mark.parametrize("states", [["FL", "XX"], ["FL", "GA", "FL", "XX"]])
+def test_csv_n_invalid_required_states(tmp_path, rng, states):
+    tmp_file = tmp_path / "population.csv"
+    _generate_n_data(rng, states).to_csv(tmp_file, header=False, index=False)
+    scope = StateScope.in_states(["FL", "GA"], year=2015)
+
+    with pytest.raises(ADRIOProcessingError, match="required geographies"):
+        csv.CSVFileN(
+            file_path=tmp_file,
+            dtype=np.int64,
+            key_col=1,
+            key_type="state_abbrev",
+            data_col=3,
+        ).with_context(scope=scope).evaluate()
+
+
 def test_csv_n_06(tmp_path):
     # Error: CSVFileN same columns
     with pytest.raises(ValueError, match="column must not be the same"):
@@ -227,6 +243,30 @@ def test_csv_n_08(tmp_path, rng):
 
     expected = data_df
     assert np.array_equal(actual, expected["Adult"].to_numpy())
+
+
+@pytest.mark.parametrize("reader", [csv.CSVFileTxN, csv.CSVFileAxN])
+def test_csv_time_series_extra_states(tmp_path, reader):
+    tmp_file = tmp_path / "series.csv"
+    tmp_file.write_text("2015-01-01,GA,2\n2015-01-02,XX,9\n2015-01-01,FL,1\n")
+    scope = StateScope.in_states(["FL", "GA"], year=2015)
+    time_frame = TimeFrame.range("2015-01-01", "2015-01-02")
+
+    actual = (
+        reader(
+            file_path=tmp_file,
+            dtype=np.int64,
+            key_col=1,
+            key_type="state_abbrev",
+            time_col=0,
+            data_col=2,
+        )
+        .with_context(scope=scope, time_frame=time_frame)
+        .evaluate()
+    )
+
+    values = actual["value"] if reader is csv.CSVFileAxN else actual
+    assert np.array_equal(values, [[1, 2]])
 
 
 def _generate_txn_data(rng):
@@ -517,6 +557,28 @@ def test_csv_nxn_01(tmp_path, rng):
     assert actual.shape == (scope.nodes, scope.nodes)
     assert actual.dtype == expected.dtype
     assert np.array_equal(actual, expected)
+
+
+def test_csv_nxn_extra_states(tmp_path):
+    tmp_file = tmp_path / "commuters.csv"
+    tmp_file.write_text("GA,FL,3\nXX,FL,9\nGA,GA,4\nFL,GA,2\nGA,YY,8\nFL,FL,1\n")
+    scope = StateScope.in_states(["FL", "GA"], year=2015)
+
+    actual = (
+        csv.CSVFileNxN(
+            file_path=tmp_file,
+            dtype=np.int64,
+            from_key_col=0,
+            to_key_col=1,
+            key_type="state_abbrev",
+            data_col=2,
+            skiprows=None,
+        )
+        .with_context(scope=scope)
+        .evaluate()
+    )
+
+    assert np.array_equal(actual, [[1, 2], [3, 4]])
 
 
 def test_csv_nxn_02(tmp_path, rng):
