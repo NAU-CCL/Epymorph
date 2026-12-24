@@ -78,7 +78,9 @@ class _CSVMixin(ADRIO):
 
         state_mapping = get_states(self.scope.year).state_code_to_fips
         new_keys = Series([state_mapping.get(x) for x in keys])
-        if new_keys.isna().any():
+        # Unknown codes are filtered out when each reader selects its scope.
+        # Keep the diagnostic for a column with no recognizable state codes.
+        if new_keys.isna().all():
             err = "Invalid state code in key column."
             raise ADRIOProcessingError(self, self.context, err)
         return new_keys
